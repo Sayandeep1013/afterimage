@@ -8,6 +8,8 @@
  * Uses Supabase when SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are both set,
  * otherwise the JSON file store in .data/ (development).
  */
+import os from "node:os";
+import path from "node:path";
 import { FileStore } from "./file-store";
 import { SupabaseStore } from "./supabase-store";
 import type { Store } from "./types";
@@ -31,7 +33,10 @@ export function getStore(): Store {
         "[afterimage] SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY not set; using the local file store (.data/store.json). This does not persist on serverless hosts.",
       );
     }
-    store = new FileStore();
+    // Serverless hosts (Vercel) only allow writes under the OS temp dir: usable, but ephemeral.
+    store = process.env.VERCEL
+      ? new FileStore(path.join(os.tmpdir(), "afterimage", "store.json"))
+      : new FileStore();
   }
   holder.__afterimageStore = store;
   return store;
