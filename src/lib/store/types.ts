@@ -1,6 +1,6 @@
 /**
  * Persistence contract used by the route handlers (server only).
- * Implementations: FileStore (dev, .data/store.json) and SupabaseStore (prod).
+ * Implementations: FileStore (dev, .data/store.json) and PgStore (prod, Postgres).
  */
 import type { GameId, Mode, RunKind } from "@/games/types";
 import type { LeaderboardEntry } from "@/lib/api-types";

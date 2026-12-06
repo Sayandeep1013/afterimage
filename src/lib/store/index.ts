@@ -2,16 +2,16 @@
  * getStore(): the process-wide Store.
  *
  * SERVER ONLY. Do not import this (or anything under src/lib/store) from client
- * components: it pulls in node:fs, node:crypto and the service-role Supabase key.
+ * components: it pulls in node:fs, node:crypto and the database connection string.
  * (`server-only` is not installed, so this is enforced by convention.)
  *
- * Uses Supabase when SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are both set,
+ * Uses Postgres when DATABASE_URL is set (in production: Supabase, through its pooler),
  * otherwise the JSON file store in .data/ (development).
  */
 import os from "node:os";
 import path from "node:path";
 import { FileStore } from "./file-store";
-import { SupabaseStore } from "./supabase-store";
+import { PgStore } from "./pg-store";
 import type { Store } from "./types";
 
 export * from "./types";
@@ -22,15 +22,14 @@ const holder = globalThis as typeof globalThis & { __afterimageStore?: Store };
 
 export function getStore(): Store {
   if (holder.__afterimageStore) return holder.__afterimageStore;
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const databaseUrl = process.env.DATABASE_URL;
   let store: Store;
-  if (url && key) {
-    store = new SupabaseStore(url, key);
+  if (databaseUrl) {
+    store = new PgStore(databaseUrl);
   } else {
     if (process.env.NODE_ENV === "production") {
       console.warn(
-        "[afterimage] SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY not set; using the local file store (.data/store.json). This does not persist on serverless hosts.",
+        "[afterimage] DATABASE_URL not set; using the local file store (.data/store.json). This does not persist on serverless hosts.",
       );
     }
     // Serverless hosts (Vercel) only allow writes under the OS temp dir: usable, but ephemeral.

@@ -72,7 +72,7 @@ src/
     copy.ts               deterministic line picker + total-score lines
     share.ts              share text builder
     session.ts            HMAC sign/verify (server only)
-    store/                Store interface; file store (dev) and Supabase store (prod)
+    store/                Store interface; file store (dev) and Postgres store (prod)
     client/               device id + initials (localStorage), api client, audio synth
   components/             design-system primitives
 supabase/migrations/      SQL schema
@@ -101,17 +101,18 @@ supabase/migrations/      SQL schema
    - stores the run
 4. The server's scores are authoritative. The client display uses the same scoring code, so the two match.
 
-### Data (Supabase Postgres, accessed only from route handlers with the service-role key)
+### Data (Supabase Postgres, accessed only from route handlers)
 - `runs`: id, game, mode, kind, seed, token_hash (unique), device_id, initials, picks jsonb, round_scores numeric[], total numeric, daily_date, challenge_code, created_at
 - `challenges`: code (pk), game, mode, seed, creator_run_id, creator_initials, created_at
-- Row-level security is enabled on both tables with **no** anon policies. Only the service role reads or writes, so `device_id` is never exposed to other players.
+- The app connects with `DATABASE_URL` through Supabase's transaction pooler as `afterimage_app`, a role that can only select and insert on `runs` and `challenges` (`supabase/migrations/0002_app_role.sql`). No update, no delete, no other tables.
+- Row-level security is on for both tables. anon and authenticated have no grants and no policies, so `device_id` is never exposed to other players.
 - Indexes:
   - `(game, mode, kind, total desc)`
   - `(game, daily_date, total desc)`
   - `(challenge_code, total desc)`
   - `(device_id, created_at desc)`
   - a unique `(game, daily_date, device_id)` where `kind='daily'`
-- Dev fallback: when `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` are unset, a JSON file store in `.data/` implements the same `Store` interface.
+- Dev fallback: when `DATABASE_URL` is unset, a JSON file store in `.data/` implements the same `Store` interface.
 
 ---
 
@@ -169,7 +170,7 @@ https://<host>/color?daily=1
 - Next.js 16 (App Router), React 19, TypeScript 5.9, Tailwind CSS 4, Vitest, pnpm.
 - **CI** (GitHub Actions): `pnpm install --frozen-lockfile`, typecheck, vitest, `next build`. Vercel builds a preview deploy for each PR.
 - **Local rule:** no full builds or suites on the laptop. Run at most a single test file or one dev server, and stop it after.
-- Env vars: `SESSION_SECRET`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `DAILY_TZ`, `NEXT_PUBLIC_SITE_URL`.
+- Env vars: `SESSION_SECRET`, `DATABASE_URL`, `DAILY_TZ`, `NEXT_PUBLIC_SITE_URL`.
 
 ## 7. Out of scope (v1)
 Live rooms, sign-in, Pattern, Tempo, licensed-asset games, ads and payments, native apps.
