@@ -1,62 +1,186 @@
+<div align="center">
+
+<img src="public/icon.svg" width="72" alt="afterimage logo: a red disc with a cyan ghost behind it" />
+
 # afterimage
 
-**See it. Lose it. Rebuild it.** A personal shelf of short memory games. Each game shows you something for a moment, takes it away, and asks for it back. Five rounds, scored out of 50.
+**see it. lose it. rebuild it.**
 
-| game | you see / hear | you rebuild it with | scored by |
-|---|---|---|---|
-| **color** | a colour filling the screen | three hue / saturation / brightness rails | CIEDE2000 → S-curve |
-| **sound** | a pure tone | a vertical drag that retunes a live tone | ERB-rate pitch distance |
-| **time** | a ring sweeping for some duration | press and hold | log-ratio error |
-| **shape** | a shape at some position, size and angle | direct manipulation (move / rotate / scale) | raster overlap (IoU) × rotation |
+Four short memory games for colour, sound, time and shape.<br/>
+Each one shows you something for a moment, takes it away, and asks for it back.
 
-Every game has easy / hard / brutal modes, plus:
-- a **daily**: everyone gets the same five targets, one attempt
-- **challenge links**: `/c/ABC123` replays your exact targets for a friend
-- **boards** with 3-letter initials
-- per-device **stats**
+[**Play it live →**](https://afterimage-blond-iota.vercel.app)
 
-No accounts: you get a random device id plus optional initials.
+[![CI](https://github.com/Sayandeep1013/afterimage/actions/workflows/ci.yml/badge.svg)](https://github.com/Sayandeep1013/afterimage/actions/workflows/ci.yml)
+![Next.js 16](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white)
+![React 19](https://img.shields.io/badge/React-19-149eca?logo=react&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)
+![Tailwind CSS 4](https://img.shields.io/badge/Tailwind_CSS-4-06b6d4?logo=tailwindcss&logoColor=white)
+![Supabase Postgres](https://img.shields.io/badge/Supabase-Postgres-3ecf8e?logo=supabase&logoColor=white)
+![Vercel](https://img.shields.io/badge/deployed_on-Vercel-000000?logo=vercel&logoColor=white)
 
-Design and decisions: [`docs/design.md`](docs/design.md). The genre research behind it (Dialed.gg teardown) is kept locally in `research/` and isn't committed.
+</div>
 
-## Stack
-- Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · Geist / Geist Mono
-- Supabase Postgres in production, accessed **only** from route handlers using the service-role key
-- A JSON file store (`.data/store.json`) when Supabase isn't configured, so local dev needs nothing external
-- Vitest for the pure scoring and session logic
+<br/>
 
-## How a run stays honest
-1. `POST /api/session` returns a seed and an HMAC-signed token.
+![The afterimage home page: "see it. lose it. rebuild it." in large type on a black page, above the four game cards](docs/images/home.png)
+
+## What it is
+
+afterimage is a personal game shelf in the genre of [Dialed.gg](https://dialed.gg): perception games where the whole challenge is how well you remember something you saw for a few seconds. Every run is five rounds, each scored 0 to 10, for a total out of 50.
+
+It is a separate project with its own name, visual design, typeface, palette, sounds and copy. None of the reference site's assets or text are used.
+
+- **Four games:** color, sound, time and shape, each with easy, hard and brutal modes.
+- **A daily:** everyone gets the same five targets each day, one attempt per device.
+- **Challenge links:** finish a run, send `/c/ABC123`, and your friend plays your exact targets. Every score on that link shares one board.
+- **Leaderboards** for each game and mode, the daily, and each challenge, signed with 1 to 3 initials.
+- **Stats** for your device: best and average per game, daily streak, recent runs.
+- **No accounts.** The browser keeps a random device id and your initials, nothing else.
+
+![The four game cards. Hovering the color card makes a cyan afterimage glow behind its red disc.](docs/images/home-grid.png)
+
+## The games
+
+Every round has the same rhythm: a countdown, the stimulus, a short complementary-coloured "afterimage" as it disappears, then your attempt and a reveal.
+
+### color
+
+A colour fills the screen for five seconds (2.5 on hard, 1.5 on brutal). You rebuild it on three strips for hue, saturation and brightness. The reveal puts your colour as a disc on top of the original, with both values.
+
+![color: the target colour, the three hue/saturation/brightness strips, and the reveal scoring 9.61](docs/images/color.png)
+
+### sound
+
+You hear a pure tone and watch its waveform. Then you drag up or down to retune a live tone until it sounds the same. The reveal plays both back and tells you how many semitones off you were.
+
+![sound: the tone's waveform while it plays, retuning by dragging, and the reveal comparing 218 Hz with 238 Hz](docs/images/sound.png)
+
+### time
+
+A ring sweeps around for some duration between 0.4 and 8 seconds. You press and hold anywhere (or hold space) for what feels like the same length of time.
+
+![time: the ring sweeping, the hold counter at 1.13 s, and the reveal scoring 8.89 for holding 0.18 s too long](docs/images/time.png)
+
+### shape
+
+A shape appears at some position, size and angle. You drag it back into place: the body moves it, the area around it resizes, and on hard and brutal you also rotate it.
+
+![shape: a four-pointed spark shown briefly, the spark to be moved into place, and the reveal with the original drawn dashed](docs/images/shape.png)
+
+## Results, sharing and challenges
+
+<img src="docs/images/results.png" width="300" align="right" alt="A results screen: 44.64 out of 50, five colour tiles with their round scores, share and challenge buttons, and the board" />
+
+After round five you get your total, a line about how it went, one tile per round, and your place on the board.
+
+**Share** copies a short spoiler-free summary:
+
+```
+afterimage · color daily · dec 6
+41.27/50  🟢🟢🟡🟠🟢
+https://afterimage-blond-iota.vercel.app/color?daily=1
+```
+
+**Challenge a friend** creates a link that replays your exact five targets. The link has its own share image (rendered by `/api/og`) and its own board.
+
+<br clear="right"/>
+
+## How scoring works
+
+Each game compares what you gave with the original and turns the gap into a score from 0 to 10, to two decimals. The [`/scoring`](https://afterimage-blond-iota.vercel.app/scoring) page explains each one in plain language.
+
+| game | distance | score |
+|---|---|---|
+| color | CIEDE2000 ΔE in CIELAB, the standard measure of how different two colours look | `10 / (1 + (ΔE / 25.25)^1.55)`, nudged up for the right hue family and down for the wrong one |
+| sound | distance on the ERB-rate scale, which spaces pitches the way the inner ear does | `max(10·e^(−650d²), 4·e^(−60d²))`: about 8.8 a quarter tone off, 6.0 a semitone, 3.3 a whole tone |
+| time | `\|ln(yours / target)\|`, so 0.2 s matters more on a 1 s target than on a 5 s one | `10·e^(−k·error²)`, with k = 12, 16 or 20 by mode |
+| shape | overlap of the two shapes on the same grid (intersection over union) | `10 · IoU^0.38 · (1 − ½ · rotation error)`, with rotation compared modulo the shape's symmetry |
+
+### Why the board can be trusted
+
+The browser never sends a score. It sends what you picked, and the server works out the score itself.
+
+1. `POST /api/session` returns a random seed and an HMAC-signed token.
 2. The browser derives the five targets from the seed and plays the run.
-3. `POST /api/submit` sends the **raw picks**. The server:
-   - verifies the token, run duration and one-time use
-   - regenerates the targets from the seed
-   - **re-scores every pick** with the same game logic the browser used
+3. `POST /api/submit` sends the raw picks. The server checks the token's signature, that the run took at least 12 seconds and at most 30 minutes, and that the token has not been used before. Then it regenerates the targets from the seed and scores every pick with the same game code the browser used.
+4. A daily accepts one run per device per game per day, enforced by a unique index in the database.
 
-## Run it
+## Design
+
+The look is called "Afterglow". The page is black, the interface is warm white text at fixed opacity steps, and strong colour only ever comes from the game itself and each game's accent. Numbers are set in Geist Mono at large sizes; everything else is Geist at one weight.
+
+The signature move gives the project its name. When a stimulus disappears, its complementary colour blooms and fades for 700 ms, like the afterimage your eye produces after staring at something bright. A bad round gets a short "signal loss" flicker instead of a shake. Every animation has a reduced-motion version, and all sound is synthesised with the Web Audio API and can be muted.
+
+The copy is lowercase and deadpan. Each game has 20 score bands with at least two lines each, and the line is picked by a hash of the seed, round and score, so the same result always gets the same line.
+
+The full spec, including design tokens, is in [`docs/design.md`](docs/design.md).
+
+## Tech stack
+
+| layer | choice |
+|---|---|
+| framework | Next.js 16 (App Router) with React 19 and TypeScript in strict mode |
+| styling | Tailwind CSS 4, Geist and Geist Mono through the `geist` package |
+| database | Supabase Postgres, reached from route handlers through the `postgres` driver |
+| hosting | Vercel, functions in Mumbai (`bom1`) next to the database |
+| tests | Vitest for scoring, sessions, dailies and the file store |
+| CI | GitHub Actions: install, `next typegen`, typecheck, tests, build |
+
+The app only talks to the database from server route handlers, as a dedicated role called `afterimage_app` that can read and insert runs and challenges and do nothing else ([`0002_app_role.sql`](supabase/migrations/0002_app_role.sql)). Row-level security is on, and the public `anon` and `authenticated` roles have no access at all.
+
+Without `DATABASE_URL`, the app falls back to a JSON file in `.data/`, so local development needs no database.
+
+## Run it locally
+
+You need Node 22 or later and pnpm.
+
 ```bash
 pnpm install
-cp .env.example .env.local   # set SESSION_SECRET; leave Supabase empty for the file store
-pnpm dev
+cp .env.example .env.local   # set SESSION_SECRET; leave DATABASE_URL empty to use the file store
+pnpm dev                     # http://localhost:3000
 ```
 
-## Deploy (Vercel + Supabase)
-1. Create a Supabase project and run `supabase/migrations/0001_init.sql` (SQL editor or `supabase db push`).
-2. Import the repo in Vercel and set these env vars:
-   - `SESSION_SECRET` (long random)
-   - `SUPABASE_URL`
-   - `SUPABASE_SERVICE_ROLE_KEY`
-   - `DAILY_TZ` (e.g. `UTC` or `Asia/Kolkata`)
-   - `NEXT_PUBLIC_SITE_URL`
-3. Push. CI (GitHub Actions) runs typecheck, tests and a build. Vercel builds a preview for every PR.
+```bash
+pnpm test        # vitest
+pnpm typecheck   # tsc --noEmit (run `pnpm exec next typegen` first)
+pnpm build
+```
 
-## Layout
+## Deploy your own
+
+1. **Database.** Create a Supabase project and run both files in [`supabase/migrations/`](supabase/migrations) in order. Then give the app role a password:
+   ```sql
+   alter role afterimage_app with login password '<long random string>';
+   ```
+2. **Vercel.** Import the repository and set these environment variables:
+
+   | variable | value |
+   |---|---|
+   | `SESSION_SECRET` | a long random string; it signs game sessions |
+   | `DATABASE_URL` | `postgresql://afterimage_app.<project-ref>:<password>@<pooler-host>:6543/postgres`, using the transaction pooler host from Supabase's Connect panel |
+   | `DAILY_TZ` | the time zone in which the daily resets, e.g. `UTC` or `Asia/Kolkata` |
+   | `NEXT_PUBLIC_SITE_URL` | optional; defaults to the Vercel production URL |
+
+3. **Push.** CI runs on every push and pull request. Vercel deploys `main` to production and builds a preview for each pull request.
+
+## Project layout
+
 ```
-src/games/<id>/logic.ts   pure game rules: targets, scoring, validation (server + client)
-src/games/<id>/ui.tsx     stimulus / ghost / input / reveal / tile components
-src/engine/               the shared round loop (useRun) and GameScreen
-src/lib/                  rng, colour maths, copy, share text, session signing, store
-src/app/                  pages + API route handlers
-supabase/migrations/      schema
+src/
+  games/<id>/logic.ts    pure rules: targets from a seed, scoring, pick validation (server and browser)
+  games/<id>/ui.tsx      the stimulus, afterimage, input, reveal and tile components
+  games/<id>/copy.ts     the round lines for each score band
+  engine/                the shared round loop (useRun) and the game screen
+  lib/                   seeded RNG, colour maths, copy picker, share text, session signing
+  lib/store/             the Store interface, Postgres store and file store
+  app/                   pages, API route handlers and the share image
+supabase/migrations/     database schema and the app role
+docs/design.md           the full design spec
 ```
-To add a game, implement `GameLogic` + `GameUI` from `src/games/types.ts` and register it.
+
+To add a game, implement `GameLogic` and `GameUI` from [`src/games/types.ts`](src/games/types.ts) and register them in `src/games/registry.ts` and `src/games/ui-registry.ts`. The engine never checks which game it is running, so nothing else changes.
+
+## Credits
+
+The idea of short perception games with a reveal and a shareable score comes from [Dialed.gg](https://dialed.gg). afterimage is an independent personal project and is not affiliated with it.
