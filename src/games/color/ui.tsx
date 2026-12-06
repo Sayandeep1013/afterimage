@@ -65,11 +65,14 @@ function Rail({
   pick,
   onChange,
   ink,
+  railsAfter,
 }: {
   channel: (typeof CHANNELS)[number];
   pick: HSB;
   onChange: (next: HSB) => void;
   ink: "dark" | "light";
+  /** how many rails sit to the right of this one; the drag label clears them all */
+  railsAfter: number;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [dragging, setDragging] = useState(false);
@@ -145,8 +148,13 @@ function Rail({
       />
       {dragging ? (
         <span
-          className="pointer-events-none absolute left-[44px] -translate-y-1/2 whitespace-nowrap text-[12px]"
-          style={{ top: `calc(15px + (100% - 30px) * ${pos})`, color: INK[ink], opacity: 0.75 }}
+          className="pointer-events-none absolute -translate-y-1/2 whitespace-nowrap text-[12px]"
+          style={{
+            left: 44 + railsAfter * 42, // rail 30px + gap 12px
+            top: `calc(15px + (100% - 30px) * ${pos})`,
+            color: INK[ink],
+            opacity: 0.75,
+          }}
         >
           {channel.label} <span className="num">{Math.round(value)}</span>
         </span>
@@ -163,8 +171,15 @@ function Input({ pick, setPick, disabled }: InputProps<HSB, HSB>) {
         className="absolute top-[84px] bottom-[112px] left-6 flex gap-3"
         style={{ animation: "rise 520ms var(--ease) both", pointerEvents: disabled ? "none" : undefined }}
       >
-        {CHANNELS.map((ch) => (
-          <Rail key={ch.key} channel={ch} pick={pick} onChange={setPick} ink={ink} />
+        {CHANNELS.map((ch, i) => (
+          <Rail
+            key={ch.key}
+            channel={ch}
+            pick={pick}
+            onChange={setPick}
+            ink={ink}
+            railsAfter={CHANNELS.length - 1 - i}
+          />
         ))}
       </div>
       <p className="num absolute bottom-9 left-6 text-[12px]" style={{ color: INK[ink], opacity: 0.55 }}>
