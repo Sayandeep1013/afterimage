@@ -1,0 +1,175 @@
+# Afterimage: design spec (v1)
+
+> A personal platform of short memory games. You see or hear something briefly, it disappears, and you rebuild it from memory with analog controls. Inspired by the *genre* and mechanics of Dialed.gg (research in `research/`). Afterimage has its own name, look, typeface, palette and copy. Nothing visual or textual is copied from the reference.
+
+Approved by the user on 2026-12-06. Decisions: the Core 4 games built in phases; Vercel + Supabase; solo + daily + challenge links; players identified by initials + device ID; the "Afterglow" visual direction; dry, deadpan copy.
+
+---
+
+## 1. Product
+
+### Games (phased)
+| Phase | Game | Stimulus | Input | Scoring |
+|---|---|---|---|---|
+| P1 | **color** | full-screen colour | three vertical HSB strips | CIEDE2000 → S-curve → hue-family adjustment |
+| P2 | **sound** | sine tone + waveform | vertical drag retunes a live tone (log scale) | distance on the ERB-rate scale (fixed span 12.7), dual Gaussian `max(10e^(−650d²), 4e^(−60d²))`: semitone ≈ 6 |
+| P2 | **time** | an expanding ring animates for the target duration | press-and-hold anywhere | log-ratio Gaussian |
+| P3 | **shape** | a shape at a given position, scale and rotation | one-pointer zones: move (inner), rotate (middle), scale (outer) | raster IoU^0.38 × rotation factor |
+
+Each game has 5 rounds scored 0–10 (to 2 dp), for a total out of 50.
+
+### Modes
+`easy | hard | brutal`. Each game module defines its own timings, ranges and optional input timer per mode.
+
+| Game | easy | hard | brutal |
+|---|---|---|---|
+| color: memorize | 5.0 s | 2.5 s | 1.5 s, plus a 4 s input timer |
+| sound: tone length, range | 2.5 s, 110–1100 Hz | 1.5 s, 80–1400 Hz | 1.0 s, 55–1760 Hz, plus a 6 s input timer |
+| time: duration range | 1.0–3.5 s | 0.5–6.0 s | 0.4–8.0 s |
+| shape: memorize | 4.0 s (no rotation) | 2.0 s | 1.5 s, plus a 6 s input timer |
+
+### Run kinds
+- **solo**: a fresh server-issued seed.
+- **daily**: seed = `daily:{game}:{YYYY-MM-DD}`. The date comes from timezone `DAILY_TZ` (default `UTC`). The mode is always `hard`. One attempt per device per day.
+- **challenge**: a creator finishes a solo run and makes a challenge with code `[A-Z0-9]{6}`. The challenge reuses the creator's seed and mode. Anyone with `/c/{code}` plays the same targets, and every score on the challenge is listed together.
+
+### Routes
+| Route | Purpose |
+|---|---|
+| `/` | home: game grid, today's dailies |
+| `/{game}` | intro → play → results. `?mode=` preselects a mode, `?daily=1` starts the daily |
+| `/c/{code}` | challenge landing: who challenged you, their score, play, then the board |
+| `/stats` | this device's history: per-game bests, averages, recent runs, daily streak |
+| `/scoring` | a plain-language explanation of each scoring formula |
+| `/api/session` POST | issues `{seed, token, issuedAt}` for `{game, mode, kind, code?}` |
+| `/api/submit` POST | verifies the token, re-scores the picks on the server, stores the run, returns `{runId, total, roundScores, rank, total count}` |
+| `/api/leaderboard` GET | `?game&mode&kind&date&code&limit` → entries |
+| `/api/challenge` POST | `{runId}` → `{code}` (only the run's own device may create it) |
+| `/api/challenge/{code}` GET | the challenge plus its scores |
+| `/api/stats` GET | `?device=` → this device's runs |
+| `/api/og` GET | a share image for a challenge or daily result |
+
+---
+
+## 2. Architecture
+
+```
+src/
+  app/                    Next.js App Router pages + route handlers
+  games/
+    types.ts              GameLogic + GameUI interfaces
+    registry.ts           id → logic (server-safe) ; ui-registry.ts id → UI (client)
+    color/ logic.ts       pure: targets, initial pick, score, pick validation, describe
+           ui.tsx         Stimulus, Input, Reveal, Tile, Ghost (client)
+           copy.ts        round lines per band
+    sound/ time/ shape/   same shape as color/
+  engine/
+    useRun.ts             round-loop state machine (client)
+    GameScreen.tsx        renders the phases using the game's UI
+  lib/
+    rng.ts                string hash (xmur3) + mulberry32, seeded helpers
+    color-math.ts         HSB↔RGB, RGB→Lab, CIEDE2000
+    copy.ts               deterministic line picker + total-score lines
+    share.ts              share text builder
+    session.ts            HMAC sign/verify (server only)
+    store/                Store interface; file store (dev) and Supabase store (prod)
+    client/               device id + initials (localStorage), api client, audio synth
+  components/             design-system primitives
+supabase/migrations/      SQL schema
+```
+
+### Game module contract (`src/games/types.ts`)
+- `GameLogic<T, P>` is pure, has no React, and is imported by the server too. It provides:
+  - `id`, `name`, `blurb`, `accent`, `rounds`
+  - `config(mode)` → `{memorizeMs, inputTimerMs|null, ...}`
+  - `targets(seed, mode)` → `T[]` (deterministic)
+  - `initialPick(seed, round, target, mode)` → `P`
+  - `parsePick(unknown)` → `P | null`
+  - `score(target, pick, mode)` → number (0–10, 2 dp)
+  - `describe(value)` → short label, e.g. `H12 S80 B64` / `440 Hz` / `2.31 s`
+- `GameUI<T, P>` is client-only. It provides `Stimulus`, `Input`, `Reveal`, `Tile` and `ghost(target)`.
+- The engine never branches on the game id.
+
+### Anti-cheat and integrity
+1. The client asks `/api/session` for a seed. The server returns `token = HMAC_SHA256(SESSION_SECRET, game|mode|kind|code|seed|issuedAt)`.
+2. The client generates targets from the seed. The server can regenerate the same targets.
+3. `/api/submit` sends the raw `picks[]`, not scores. The server:
+   - verifies the token and checks that `now − issuedAt` is at least `MIN_RUN_MS` (12 s) and at most 30 min
+   - checks the token hasn't already been used (unique `token_hash`)
+   - parses each pick and re-scores it
+   - for a daily, checks there's one run per device per date
+   - stores the run
+4. The server's scores are authoritative. The client display uses the same scoring code, so the two match.
+
+### Data (Supabase Postgres, accessed only from route handlers with the service-role key)
+- `runs`: id, game, mode, kind, seed, token_hash (unique), device_id, initials, picks jsonb, round_scores numeric[], total numeric, daily_date, challenge_code, created_at
+- `challenges`: code (pk), game, mode, seed, creator_run_id, creator_initials, created_at
+- Row-level security is enabled on both tables with **no** anon policies. Only the service role reads or writes, so `device_id` is never exposed to other players.
+- Indexes:
+  - `(game, mode, kind, total desc)`
+  - `(game, daily_date, total desc)`
+  - `(challenge_code, total desc)`
+  - `(device_id, created_at desc)`
+  - a unique `(game, daily_date, device_id)` where `kind='daily'`
+- Dev fallback: when `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` are unset, a JSON file store in `.data/` implements the same `Store` interface.
+
+---
+
+## 3. Design system: "Afterglow"
+
+**Principles**
+1. The stage is black. The interface is warm-white ink at fixed opacity steps. Saturated colour comes **only** from game content and each game's accent.
+2. At the key moments, the content takes over the whole screen.
+3. One sans at one weight. All numerals are mono and tabular. Hierarchy comes from scale contrast: 12px labels against 96px+ numbers.
+4. **The signature move is the afterimage.** When a stimulus disappears, a complementary ghost blooms and fades over about 700 ms.
+   - color: the complementary hue at low brightness, blurred
+   - sound: an inverted waveform trace
+   - time: a fading ring
+   - shape: the complementary outline
+5. All motion uses one house curve and a fixed set of durations. Numbers roll with blur. Bad rounds get a short "signal loss" flicker instead of a shake. Every effect has a reduced-motion variant.
+6. Sound is synthesized with Web Audio and can be muted. There are no audio files.
+
+**Tokens**
+| Token | Value |
+|---|---|
+| `--stage` | `#000` (game), `#070707` (pages) |
+| `--ink` | `#F4F3EF` |
+| ink steps | 4, 8, 12, 20, 36, 56, 72, 90 % |
+| `--panel` | `#111110` (cards), `#181816` (raised) |
+| fonts | Geist (500) / Geist Mono (500) via `geist` |
+| accents | color `#FF5A4E` · sound `#2EE6C5` · time `#8A7CFF` · shape `#F5C431` |
+| radii | 999 (pill), 50 % (circle), 28 (card), 16 (tile), 10 (chip) |
+| spacing | 4 · 8 · 12 · 16 · 24 · 32 · 48 · 64 |
+| ease | `--ease: cubic-bezier(.2,.9,.25,1)`; `--ease-pop: cubic-bezier(.3,1.5,.5,1)` |
+| durations | 90 (press) · 160 · 240 · 360 · 480 (screen) · 700 (ghost) · 1800 (count-up) |
+| overlay ink on colour fields | black or white chosen by relative luminance; label 56 %, value 100 % |
+
+**Layout**
+- Mobile is full-bleed (`100dvh`). On desktop the game sits on a centred portrait stage (max 440×760) on the black page.
+- Pages have a 1040px max width and a 24/32px gutter.
+
+**Components:** Pill (primary white / ghost outline), CircleButton (64 / 52 / 40), ModeSwitch, DigitRoll, CountUp, SplitTile, Sheet, Leaderboard list, Nav, GameGlyph (own SVG glyphs: three bars / a sine wave / a ring arc / a rotated square).
+
+## 4. Copy
+- Lowercase, dry, deadpan. It teases but never insults.
+- Round lines: 20 bands of 0.5 points, 2 variants each, per game. Total lines: 10 bands of 5 points, shared. The variant is picked by `hash(seed:round:score)`, so the same result always shows the same line.
+- All copy is original.
+
+## 5. Sharing
+```
+afterimage · color daily · dec 6
+41.27/50  🟢🟢🟡🟠🟢
+https://<host>/color?daily=1
+```
+- 🟢 ≥ 9 · 🟡 ≥ 7.5 · 🟠 ≥ 5 · 🔴 < 5
+- Challenge share text: `can you remember colour better than me? 41.27/50 → https://<host>/c/ABC123`
+- `/api/og` renders a 1200×630 black card: the game name, the score, and the five split tiles.
+
+## 6. Engineering
+- Next.js 16 (App Router), React 19, TypeScript 5.9, Tailwind CSS 4, Vitest, pnpm.
+- **CI** (GitHub Actions): `pnpm install --frozen-lockfile`, typecheck, vitest, `next build`. Vercel builds a preview deploy for each PR.
+- **Local rule:** no full builds or suites on the laptop. Run at most a single test file or one dev server, and stop it after.
+- Env vars: `SESSION_SECRET`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `DAILY_TZ`, `NEXT_PUBLIC_SITE_URL`.
+
+## 7. Out of scope (v1)
+Live rooms, sign-in, Pattern, Tempo, licensed-asset games, ads and payments, native apps.
