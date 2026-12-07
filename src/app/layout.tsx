@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: { default: "afterimage: memory games", template: "%s · afterimage" },
   description:
-    "see it, lose it, rebuild it. short memory games for colour, sound, time and shape. daily challenges and challenge links.",
+    "see it, lose it, rebuild it. short perception and memory games with dailies and challenge links.",
   icons: { icon: "/icon.svg" },
   openGraph: { siteName: "afterimage", type: "website" },
 };

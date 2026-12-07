@@ -449,6 +449,7 @@ function Results({ run, logic, ui, today }: { run: RunApi; logic: Logic; ui: UI;
       dailyDate: state.session?.dailyDate,
       code: challengeCode ?? undefined,
       noun: logic.noun,
+      challengePrompt: logic.challengePrompt,
     });
     const r = await shareOrCopy(text);
     setCopied(r === "copied" ? "copied to clipboard" : r === "shared" ? "shared" : "couldn't copy");
@@ -467,6 +468,7 @@ function Results({ run, logic, ui, today }: { run: RunApi; logic: Logic; ui: UI;
         roundScores: state.scores,
         code,
         noun: logic.noun,
+        challengePrompt: logic.challengePrompt,
       });
       const r = await shareOrCopy(text);
       setCopied(r === "failed" ? "link ready below" : "challenge link copied");

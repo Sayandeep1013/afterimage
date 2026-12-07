@@ -2,16 +2,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { GAME_ORDER } from "@/games/registry";
 import { isMuted, setMuted } from "@/lib/client/device";
 import { sfx, unlockAudio } from "@/lib/client/audio";
 import { Wordmark } from "./Wordmark";
-
-const LINKS = [
-  { href: "/color", label: "color" },
-  { href: "/sound", label: "sound" },
-  { href: "/time", label: "time" },
-  { href: "/shape", label: "shape" },
-];
 
 export function Nav() {
   const path = usePathname();
@@ -23,16 +17,18 @@ export function Nav() {
       <Link href="/" aria-label="afterimage home" className="pressable">
         <Wordmark />
       </Link>
-      <nav className="hidden items-center gap-5 md:flex" aria-label="games">
-        {LINKS.map((l) => {
-          const active = path?.startsWith(l.href);
+      <nav className="hidden items-center gap-3 md:flex lg:gap-5" aria-label="games">
+        {GAME_ORDER.map((game) => {
+          const href = `/${game}`;
+          const active = path === href;
           return (
             <Link
-              key={l.href}
-              href={l.href}
+              key={game}
+              href={href}
+              aria-current={active ? "page" : undefined}
               className={`relative text-[13.5px] transition-colors duration-200 ${active ? "text-ink" : "ink-56 hover:text-ink"}`}
             >
-              {l.label}
+              {game}
               {active ? <span className="absolute -bottom-1.5 left-0 h-px w-full bg-ink" /> : null}
             </Link>
           );

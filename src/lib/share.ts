@@ -21,6 +21,7 @@ export function shareText(opts: {
   dailyDate?: string;
   code?: string;
   noun: string;
+  challengePrompt?: string;
 }): string {
   const base = siteUrl();
   const dots = opts.roundScores.map(roundEmoji).join("");
@@ -30,7 +31,8 @@ export function shareText(opts: {
     return `afterimage · ${opts.game} daily${when}\n${score}  ${dots}\n${base}/${opts.game}?daily=1`;
   }
   if (opts.code) {
-    return `can you remember ${opts.noun} better than me? ${score}  ${dots}\n${base}/c/${opts.code}`;
+    const prompt = opts.challengePrompt ?? `can you remember ${opts.noun} better than me?`;
+    return `${prompt} ${score}  ${dots}\n${base}/c/${opts.code}`;
   }
   return `afterimage · ${opts.game}\n${score}  ${dots}\n${base}/${opts.game}`;
 }

@@ -16,7 +16,7 @@ export default function Home() {
           <span className="ink-36">rebuild it.</span>
         </h1>
         <p className="anim-rise mt-7 max-w-[440px] text-[17px] leading-[1.4] ink-56" style={{ animationDelay: "80ms" }}>
-          four short memory games. each shows you something for a moment, then asks for it back. five rounds,
+          short games about perception and memory. five rounds,
           out of fifty.
         </p>
       </section>

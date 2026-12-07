@@ -8,7 +8,7 @@
  */
 import type { ComponentType, ReactNode } from "react";
 
-export const GAME_IDS = ["color", "sound", "time", "shape"] as const;
+export const GAME_IDS = ["color", "sound", "time", "shape", "split", "trace", "flight", "dots", "rod", "angle"] as const;
 export type GameId = (typeof GAME_IDS)[number];
 
 export const MODES = ["easy", "hard", "brutal"] as const;
@@ -55,6 +55,8 @@ export interface GameLogic<T, P> {
   describePick(pick: P): string;
   /** emoji-free word for the share text, e.g. "colour" in "can you remember colour…" */
   noun: string;
+  /** Optional challenge wording for games about prediction or construction. */
+  challengePrompt?: string;
   roundLines: RoundLines;
 }
 
@@ -69,7 +71,7 @@ export type StimulusProps<T> = {
 export type GhostProps<T> = { target: T; durationMs: number };
 
 export type InputProps<T, P> = {
-  /** the target, for games whose input must reference something stable (e.g. shape kind). Never reveal it visually. */
+  /** Round context, such as the shape kind or a stated prompt. Keep the correct placement hidden. */
   target: T;
   pick: P;
   setPick: (next: P) => void;

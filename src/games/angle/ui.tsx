@@ -1,0 +1,171 @@
+"use client";
+
+import type { KeyboardEvent, PointerEvent } from "react";
+import { clamp } from "@/lib/rng";
+import { EstimateComparison, EstimateReveal, INK } from "../estimation/ui";
+import type { GameUI, GhostProps, InputProps, RevealProps, StimulusProps, TileProps } from "../types";
+import { ANGLE_ACCENT, FULL_SWEEP, sweepAt, type AngleTarget } from "./logic";
+
+const GHOST = "#C6FFA0";
+const CENTER = "absolute inset-0 grid place-items-center px-8";
+const SIZE = "w-full max-w-[min(280px,42dvh)]";
+
+function endpoint(degrees: number, radius: number): [number, number] {
+  const radians = degrees * Math.PI / 180;
+  return [50 + Math.cos(radians) * radius, 50 + Math.sin(radians) * radius];
+}
+
+function Sweep({ base, degrees, color, dashed }: { base: number; degrees: number; color: string; dashed?: boolean }) {
+  const [startX, startY] = endpoint(base, 29);
+  const [sweepX, sweepY] = endpoint(base + degrees, 29);
+  const [rayX, rayY] = endpoint(base + degrees, 43);
+  return (
+    <>
+      {degrees === FULL_SWEEP ? (
+        <circle cx="50" cy="50" r="29" fill={color} fillOpacity="0.2" />
+      ) : degrees > 0 ? (
+        <path
+          d={`M50 50L${startX} ${startY}A29 29 0 ${degrees > 180 ? 1 : 0} 1 ${sweepX} ${sweepY}Z`}
+          fill={color} fillOpacity="0.2"
+        />
+      ) : null}
+      <line
+        x1="50" y1="50" x2={rayX} y2={rayY} stroke={color}
+        strokeWidth={dashed ? "1.6" : "2.2"} strokeLinecap="round"
+        strokeDasharray={dashed ? "2 3" : undefined}
+      />
+      <circle cx={rayX} cy={rayY} r={dashed ? "1.5" : "2.7"} fill={color} />
+    </>
+  );
+}
+
+function Diagram({ base, pick, answer }: { base: number; pick?: number; answer?: number }) {
+  const [x, y] = endpoint(base, 44);
+  return (
+    <svg viewBox="0 0 100 100" className="block h-full w-full" aria-hidden>
+      <circle cx="50" cy="50" r="44" fill="none" stroke={INK} strokeOpacity="0.15" strokeWidth="0.65" />
+      {answer !== undefined ? <Sweep base={base} degrees={answer} color={ANGLE_ACCENT} /> : null}
+      <line x1="50" y1="50" x2={x} y2={y} stroke={INK} strokeWidth="1.5" strokeLinecap="round" />
+      {pick !== undefined ? <Sweep base={base} degrees={pick} color={answer === undefined ? ANGLE_ACCENT : INK} dashed={answer !== undefined} /> : null}
+      <circle cx="50" cy="50" r="2.2" fill={INK} />
+    </svg>
+  );
+}
+
+function Prompt({ degrees }: { degrees: number }) {
+  return (
+    <p className="absolute inset-x-0 bottom-full mb-3 text-center">
+      <span className="display num text-[52px]" style={{ color: ANGLE_ACCENT }}>{degrees}°</span>
+      <span className="mt-1 block text-[13px] ink-56">clockwise from the fixed ray</span>
+    </p>
+  );
+}
+
+function Stimulus({ target }: StimulusProps<AngleTarget>) {
+  return (
+    <div className={CENTER}>
+      <div className={`relative aspect-square ${SIZE}`}>
+        <Prompt degrees={target.degrees} />
+        <Diagram base={target.base} />
+      </div>
+    </div>
+  );
+}
+
+function Ghost({ durationMs }: GhostProps<AngleTarget>) {
+  return (
+    <div className={CENTER} aria-hidden>
+      <div
+        className={`anim-ghost aspect-square rounded-full border-2 ${SIZE}`}
+        style={{ borderColor: GHOST, animationDuration: `${durationMs}ms` }}
+      />
+    </div>
+  );
+}
+
+function Input({ target, pick, setPick, disabled }: InputProps<AngleTarget, number>) {
+  function point(event: PointerEvent<HTMLDivElement>) {
+    const rect = event.currentTarget.getBoundingClientRect();
+    const x = event.clientX - rect.left - rect.width / 2;
+    const y = event.clientY - rect.top - rect.height / 2;
+    if (Math.hypot(x, y) < 8) return;
+    setPick(sweepAt(x, y, target.base));
+  }
+
+  function key(event: KeyboardEvent<HTMLDivElement>) {
+    const step = event.shiftKey ? 10 : 1;
+    const byKey: Record<string, number> = {
+      ArrowRight: pick + step, ArrowUp: pick + step,
+      ArrowLeft: pick - step, ArrowDown: pick - step,
+      Home: 0, End: FULL_SWEEP,
+    };
+    const next = byKey[event.key];
+    if (disabled || typeof next !== "number") return;
+    event.preventDefault();
+    setPick(clamp(next, 0, FULL_SWEEP));
+  }
+
+  return (
+    <div className={CENTER}>
+      <div className={`relative aspect-square ${SIZE}`}>
+        <Prompt degrees={target.degrees} />
+        <div
+          role="slider"
+          tabIndex={disabled ? -1 : 0}
+          aria-disabled={disabled}
+          aria-label="clockwise angle"
+          aria-valuemin={0}
+          aria-valuemax={FULL_SWEEP}
+          aria-valuenow={pick}
+          aria-valuetext={`${pick} degrees clockwise`}
+          onKeyDown={key}
+          onPointerDown={(event) => {
+            if (disabled || !event.isPrimary || event.button !== 0) return;
+            event.currentTarget.setPointerCapture(event.pointerId);
+            point(event);
+          }}
+          onPointerMove={(event) => {
+            if (!disabled && event.currentTarget.hasPointerCapture(event.pointerId)) point(event);
+          }}
+          className="aspect-square touch-none cursor-crosshair rounded-full"
+        >
+          <Diagram base={target.base} pick={pick} />
+        </div>
+        <p className="absolute inset-x-0 top-full mt-3 text-center text-[13px] ink-72">drag the ray or use the arrow keys.</p>
+      </div>
+    </div>
+  );
+}
+
+function Reveal({ target, pick, scoreSlot }: RevealProps<AngleTarget, number>) {
+  const gap = Math.abs(target.degrees - pick);
+  return (
+    <EstimateReveal scoreSlot={scoreSlot}>
+      <div className="mx-auto aspect-square max-w-[min(235px,37dvh)]">
+        <Diagram base={target.base} pick={pick} answer={target.degrees} />
+      </div>
+      <EstimateComparison
+        originalLabel="target"
+        original={`${target.degrees}°`}
+        pick={`${pick}°`}
+        error={gap === 0 ? "exact sweep" : `${gap}° off`}
+      />
+    </EstimateReveal>
+  );
+}
+
+function Tile({ target, pick }: TileProps<AngleTarget, number>) {
+  return <Diagram base={target.base} pick={pick} answer={target.degrees} />;
+}
+
+function Glyph({ size = 24 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path d="M12 12h9M12 12V3" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
+      <path d="M17.5 12A5.5 5.5 0 1 1 12 6.5" stroke="currentColor" strokeWidth="1.7" />
+      <circle cx="12" cy="12" r="1.9" fill="currentColor" />
+    </svg>
+  );
+}
+
+export const angleUI: GameUI<AngleTarget, number> = { Stimulus, Ghost, Input, Reveal, Tile, Glyph };

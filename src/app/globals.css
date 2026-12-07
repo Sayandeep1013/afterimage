@@ -149,6 +149,26 @@ button:disabled {
 .anim-tile { animation: tile-in 380ms var(--ease) both; }
 .anim-word { animation: word-in 320ms var(--ease) both; }
 .anim-ghost { animation: ghost-bloom var(--d-ghost) var(--ease) both; }
+
+@keyframes trace-step {
+  0%, 100% { opacity: 0; }
+  1% { opacity: 1; }
+  75% { opacity: 0; }
+}
+
+.split-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 1px;
+  height: 44px;
+  background: transparent;
+}
+
+.split-slider::-moz-range-thumb {
+  width: 1px;
+  height: 44px;
+  border: 0;
+  background: transparent;
+}
 .anim-signal-loss { animation: signal-loss 520ms steps(1, end) both; }
 .anim-pop { animation: pop 420ms var(--ease-pop) both; }
 

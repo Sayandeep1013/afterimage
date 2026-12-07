@@ -174,3 +174,21 @@ https://<host>/color?daily=1
 
 ## 7. Out of scope (v1)
 Live rooms, sign-in, Pattern, Tempo, licensed-asset games, ads and payments, native apps.
+
+## 8. Game expansion
+
+The expansion favours games that add a distinct kind of recall, work with simple touch and keyboard controls, and can replay the same five targets on a daily or challenge link.
+
+| Idea | Decision | Reason |
+|---|---|---|
+| **Split** | Built | One slider isolates proportion recall. The reveal gives immediate feedback in percentage points. |
+| **Trace** | Built | The ordered trail adds spatial sequence recall and gives a tap-based option alongside the existing analog controls. |
+| Tilt | Deferred | Rebuilding a line's angle overlaps with shape's rotation control. |
+| Tempo | Deferred | Reproducing a beat could work well, though tapping cadence and browser audio timing need their own playtest. It sits close to sound and time on the shelf. |
+| Motion | Deferred | Rebuilding a vanished dot's heading and speed adds a different visual task. Drag distance and timing across screen sizes need prototyping first. |
+
+Split uses an unmarked horizontal bar. Cleveland and McGill's graphical-perception experiments compare proportion judgments across position, length and angle. A bar makes both the whole and the lit fraction visible, and the slider lets players rebuild that same fraction directly. The stimulus lasts 3 s, 2 s or 1.2 s. Easy shows your percentage, and brutal adds a 5 s input limit. The scoring curve gives 8.41 for a 5-point miss in any mode. [Graphical Perception, Cleveland and McGill](https://faculty.washington.edu/aragon/classes/hcde411/w13/readings/cleveland84.pdf)
+
+Trace draws on spatial sequence recall in the Corsi literature. Afterimage uses a fixed 4 × 4 board, a whole-grid afterimage, editable recall and partial credit for each exact step. Easy shows 4 cells at 780 ms per step, hard shows 5 at 600 ms, and brutal shows 7 at 440 ms with a 9 s input limit. The reveal lines up numbered grids for the original and the attempt. [Digital Corsi task, Journal of Vision](https://pmc.ncbi.nlm.nih.gov/articles/PMC11305427/)
+
+Both games use the same five-round loop, with results out of 50. The home grid gives each game a solo and daily entry point. Dailies use hard, challenge links replay the creator's seed and mode, and stats and leaderboards stay per game. The server regenerates and scores both targets from the existing session data. Migration `0003_add_split_and_trace.sql` extends both database checks so results and challenge links can be saved.

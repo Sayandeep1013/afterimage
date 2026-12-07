@@ -82,7 +82,7 @@ export function GET(req: Request) {
           </div>
         ) : (
           <div style={{ display: "flex", fontSize: 36, opacity: 0.6, marginTop: 28 }}>
-            {logic?.tagline ?? "short memory games for colour, sound, time and shape."}
+            {logic?.tagline ?? "short perception and memory games."}
           </div>
         )}
         {scores.length ? (

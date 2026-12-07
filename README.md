@@ -6,8 +6,8 @@
 
 **see it. lose it. rebuild it.**
 
-Four short memory games for colour, sound, time and shape.<br/>
-Each one shows you something for a moment, takes it away, and asks for it back.
+Ten short games about perception and memory.<br/>
+Rebuild something from a glimpse, predict what happens next, or place a mark by eye.
 
 [**Play it live →**](https://afterimage-blond-iota.vercel.app)
 
@@ -27,11 +27,11 @@ Each one shows you something for a moment, takes it away, and asks for it back.
 
 ## What it is
 
-afterimage is a personal game shelf in the genre of [Dialed.gg](https://dialed.gg): perception games where the whole challenge is how well you remember something you saw for a few seconds. Every run is five rounds, each scored 0 to 10, for a total out of 50.
+afterimage is a personal game shelf in the genre of [Dialed.gg](https://dialed.gg). Each game makes one perceptual judgment the whole challenge. Every run is five rounds, each scored 0 to 10, for a total out of 50.
 
 It is a separate project with its own name, visual design, typeface, palette, sounds and copy. None of the reference site's assets or text are used.
 
-- **Four games:** color, sound, time and shape, each with easy, hard and brutal modes.
+- **Ten games** across recall, prediction and estimation, each with easy, hard and brutal modes.
 - **A daily:** everyone gets the same five targets each day, one attempt per device.
 - **Challenge links:** finish a run, send `/c/ABC123`, and your friend plays your exact targets. Every score on that link shares one board.
 - **Leaderboards** for each game and mode, the daily, and each challenge, signed with 1 to 3 initials.
@@ -42,7 +42,7 @@ It is a separate project with its own name, visual design, typeface, palette, so
 
 ## The games
 
-Every round has the same rhythm: a countdown, the stimulus, a short complementary-coloured "afterimage" as it disappears, then your attempt and a reveal.
+Every round moves from a countdown to a cue, a short complementary-coloured afterimage, your attempt and a reveal. Rod and angle keep their numeric prompts available while you answer.
 
 ### color
 
@@ -67,6 +67,32 @@ A ring sweeps around for some duration between 0.4 and 8 seconds. You press and 
 A shape appears at some position, size and angle. You drag it back into place: the body moves it, the area around it resizes, and on hard and brutal you also rotate it.
 
 ![shape: a four-pointed spark shown briefly, the spark to be moved into place, and the reveal with the original drawn dashed](docs/images/shape.png)
+
+### split
+
+A bar lights up partway across. Once it fades, use the slider to recreate the lit proportion. The reveal stacks the two bars and shows the difference in percentage points.
+
+### trace
+
+Cells light up one at a time on a 4 × 4 grid. Tap them back in order, with undo available before you submit. Each cell recalled at the right step earns partial credit.
+
+### flight
+
+A ball flies across a runway and disappears midair. Mark where you think it would land, then see the rest of its path and how far off your mark was.
+
+### dots
+
+A field of dots flashes on screen and disappears. Type how many you think you saw, then compare your guess with the original count.
+
+### rod
+
+Given a percentage such as 22.5%, mark that fraction of an unmarked rod, measured from the left end.
+
+### angle
+
+Draw the requested clockwise angle by turning a ray around its joint. The shaded sweep distinguishes larger angles such as 270°.
+
+[Research and detailed plans for the four estimation games](docs/estimation-games.md)
 
 ## Results, sharing and challenges
 
@@ -96,6 +122,12 @@ Each game compares what you gave with the original and turns the gap into a scor
 | sound | distance on the ERB-rate scale, which spaces pitches the way the inner ear does | `max(10·e^(−650d²), 4·e^(−60d²))`: about 8.8 a quarter tone off, 6.0 a semitone, 3.3 a whole tone |
 | time | `\|ln(yours / target)\|`, so 0.2 s matters more on a 1 s target than on a 5 s one | `10·e^(−k·error²)`, with k = 12, 16 or 20 by mode |
 | shape | overlap of the two shapes on the same grid (intersection over union) | `10 · IoU^0.38 · (1 − ½ · rotation error)`, with rotation compared modulo the shape's symmetry |
+| split | absolute fill difference in percentage points | `10 · e^(−(gap / 12)²)` |
+| trace | fraction of cells recalled at the right step | `10 · correct steps / total steps` |
+| flight | landing error as percentage points of the runway | `10 · e^(−(gap / 13)²)` |
+| dots | count error relative to the actual count | `10 · e^(−((guess − count) / (0.35 · count))²)` |
+| rod | mark error as percentage points of the rod | `10 · e^(−(gap / 9)²)` |
+| angle | difference in clockwise sweep degrees | `10 · e^(−(gap / 25)²)` |
 
 ### Why the board can be trusted
 
@@ -149,7 +181,7 @@ pnpm build
 
 ## Deploy your own
 
-1. **Database.** Create a Supabase project and run both files in [`supabase/migrations/`](supabase/migrations) in order. Then give the app role a password:
+1. **Database.** Create a Supabase project and run the files in [`supabase/migrations/`](supabase/migrations) in order. On an existing database, apply pending migrations before deploying the new game routes. For a new database, give the app role a password.
    ```sql
    alter role afterimage_app with login password '<long random string>';
    ```
@@ -179,7 +211,7 @@ supabase/migrations/     database schema and the app role
 docs/design.md           the full design spec
 ```
 
-To add a game, implement `GameLogic` and `GameUI` from [`src/games/types.ts`](src/games/types.ts) and register them in `src/games/registry.ts` and `src/games/ui-registry.ts`. The engine never checks which game it is running, so nothing else changes.
+To add a game, add its ID to `GAME_IDS`, implement `GameLogic` and `GameUI`, and register them in `src/games/registry.ts` and `src/games/ui-registry.ts`. Add a scoring explanation and a database migration that extends the game checks on both `runs` and `challenges`. The shared engine handles the round loop.
 
 ## Credits
 
