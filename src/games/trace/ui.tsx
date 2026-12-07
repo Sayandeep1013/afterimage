@@ -66,7 +66,7 @@ function Input({ target, pick, setPick, submit, disabled }: InputProps<TracePath
                 type="button"
                 key={cell}
                 className={`${CELL} num text-[15px] ${selected ? "text-black" : "hover:bg-ink/16"}`}
-                style={selected ? { background: TRACE_ACCENT } : undefined}
+                style={selected ? { background: "var(--color-ink)" } : undefined}
                 aria-label={`row ${row}, column ${column}${selected ? `, step ${step + 1}` : ""}`}
                 aria-pressed={selected}
                 aria-disabled={disabled || selected || full}
