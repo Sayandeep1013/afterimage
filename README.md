@@ -9,7 +9,7 @@
 Ten short games about perception and memory.<br/>
 Rebuild something from a glimpse, predict what happens next, or place a mark by eye.
 
-[**Play it live →**](https://afterimage-blond-iota.vercel.app)
+[**Play it live →**](https://afterimage.nofilterr.in)
 
 [![CI](https://github.com/Sayandeep1013/afterimage/actions/workflows/ci.yml/badge.svg)](https://github.com/Sayandeep1013/afterimage/actions/workflows/ci.yml)
 ![Next.js 16](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white)
@@ -23,7 +23,7 @@ Rebuild something from a glimpse, predict what happens next, or place a mark by 
 
 <br/>
 
-![The afterimage home page: "see it. lose it. rebuild it." in large type on a black page, above the four game cards](docs/images/home.png)
+![The afterimage home page: the nav lists all ten games, above "see it. lose it. rebuild it." in large type on a black page](docs/images/home.png)
 
 ## What it is
 
@@ -38,11 +38,13 @@ It is a separate project with its own name, visual design, typeface, palette, so
 - **Stats** for your device: best and average per game, daily streak, recent runs.
 - **No accounts.** The browser keeps a random device id and your initials, nothing else.
 
-![The four game cards. Hovering the color card makes a cyan afterimage glow behind its red disc.](docs/images/home-grid.png)
+![The ten game cards, each with its own accent colour, glyph, one-line pitch, and play and daily buttons. Hovering the color card makes a cyan afterimage glow behind its red disc.](docs/images/home-grid.png)
 
 ## The games
 
-Every round moves from a countdown to a cue, a short complementary-coloured afterimage, your attempt and a reveal. Rod and angle keep their numeric prompts available while you answer.
+Most rounds move from a countdown to the cue, with a timer showing how long it stays, then a short complementary-coloured afterimage, your attempt and a reveal. Rod and angle are prompts rather than memory tests, so their rounds open straight on the number and the controls.
+
+One colour rule holds everywhere: the game's accent colour marks the answer, and white marks yours, both while you answer and in the reveal. Every reveal labels which mark is which.
 
 ### color
 
@@ -70,27 +72,39 @@ A shape appears at some position, size and angle. You drag it back into place: t
 
 ### split
 
-A bar lights up partway across, with a countdown showing how long you have to look. Once it fades, use the slider to recreate the lit proportion. The reveal stacks the two bars and shows the difference in percentage points.
+A bar lights up partway across, with a countdown showing how long you have to look. Once it fades, drag the slider to light the same share of the bar again. The reveal stacks the original and your bar and shows the gap in percentage points.
+
+![split: the lit bar with its countdown, rebuilding it at 35%, and the reveal comparing 38% with 35% for 9.39](docs/images/split.png)
 
 ### trace
 
-Cells light up one at a time on a 4 × 4 grid. Tap them back in order, with undo available before you submit. Each cell recalled at the right step earns partial credit.
+Cells light up one at a time on a 4 × 4 grid. Tap them back in order; your taps show as white numbered cells, and you can undo a step before you lock it in. Each cell recalled at the right step earns partial credit. The reveal puts the original and your trail side by side, with right steps in blue and wrong ones in white.
+
+![trace: one cell of the trail lit, four cells tapped back as white numbered cells, and the reveal showing 2 of 4 steps in the right place for 5.00](docs/images/trace.png)
 
 ### flight
 
-A ball flies left to right across a runway, its path drawn behind it, and disappears midair. With the path so far still on screen, mark where it would land, then see the rest of its path and how far off your mark was.
+A ball takes off from a ring on the left and flies right across a runway, drawing its path behind it, then vanishes midair (earlier on harder modes). The take-off point and the path so far stay on screen while you tap or drag along the runway to mark where it would land. The reveal draws the rest of the flight dashed and labels the real landing and yours.
+
+![flight: the ball in flight, marking a landing under the vanished ball's path, and the reveal comparing a landing at 59% with 61% for 9.61](docs/images/flight.png)
 
 ### dots
 
-A field of dots flashes on screen for a counted-down moment and disappears. Type how many you think you saw, then compare your guess with the original count.
+A field of dots flashes on screen, with a countdown showing how long you have to count, and disappears. Type how many you think you saw. The reveal brings the field back next to the actual count, your guess and the difference.
+
+![dots: the dot field with its countdown, typing a guess of 20, and the reveal: 16 dots, 4 off, 6.00](docs/images/dots.png)
 
 ### rod
 
-Given a percentage such as 22.5%, drag a cut along an unmarked rod until the lit part from the left end is that share. The round opens straight on the prompt.
+Given a percentage such as 22.5%, drag an "I"-shaped cut along an unmarked rod, marked only 0% and 100% at its ends. The part from the left end to the cut lights up as you go. Arrow keys move the cut by a tenth of a point (Shift for a whole point). The reveal draws the target cut and yours on the same rod, labelled.
+
+![rod: the 90% prompt over the rod, the cut dragged near the right end, and the reveal comparing 90% with 93% for 8.95](docs/images/rod.png)
 
 ### angle
 
-Draw the requested angle by turning your ray anticlockwise from a fixed one, as in maths (90° points up). The shaded sweep distinguishes larger angles such as 270°. The round opens straight on the prompt.
+Draw the requested angle by turning your white ray anticlockwise from a fixed one, as in maths: on easy the fixed ray points right and 90° points straight up. A small arrow at the joint shows the direction, and the shaded sweep tells a 270° turn apart from the 90° gap between the same rays. Harder modes rotate the fixed ray. The reveal overlays the target ray and yours, labelled, with a key.
+
+![angle: the 225° prompt with the starting ray, the white ray turned near 225°, and the reveal comparing 225° with 234° for 8.78](docs/images/angle.png)
 
 [Research and detailed plans for the four estimation games](docs/estimation-games.md)
 
@@ -105,7 +119,7 @@ After round five you get your total, a line about how it went, one tile per roun
 ```
 afterimage · color daily · dec 6
 41.27/50  🟢🟢🟡🟠🟢
-https://afterimage-blond-iota.vercel.app/color?daily=1
+https://afterimage.nofilterr.in/color?daily=1
 ```
 
 **Challenge a friend** creates a link that replays your exact five targets. The link has its own share image (rendered by `/api/og`) and its own board.
@@ -114,7 +128,7 @@ https://afterimage-blond-iota.vercel.app/color?daily=1
 
 ## How scoring works
 
-Each game compares what you gave with the original and turns the gap into a score from 0 to 10, to two decimals. The [`/scoring`](https://afterimage-blond-iota.vercel.app/scoring) page explains each one in plain language.
+Each game compares what you gave with the original and turns the gap into a score from 0 to 10, to two decimals. The [`/scoring`](https://afterimage.nofilterr.in/scoring) page explains each one in plain language.
 
 | game | distance | score |
 |---|---|---|
@@ -156,7 +170,7 @@ The full spec, including design tokens, is in [`docs/design.md`](docs/design.md)
 | styling | Tailwind CSS 4, Geist and Geist Mono through the `geist` package |
 | database | Supabase Postgres, reached from route handlers through the `postgres` driver |
 | hosting | Vercel, functions in Mumbai (`bom1`) next to the database |
-| tests | Vitest for scoring, sessions, dailies and the file store |
+| tests | Vitest for every game's targets and scoring, sessions, dailies, share-image parameters, the file store and its stats, and the migration's game list |
 | CI | GitHub Actions: install, `next typegen`, typecheck, tests, build |
 
 The app only talks to the database from server route handlers, as a dedicated role called `afterimage_app` that can read and insert runs and challenges and do nothing else ([`0002_app_role.sql`](supabase/migrations/0002_app_role.sql)). Row-level security is on, and the public `anon` and `authenticated` roles have no access at all.
@@ -195,6 +209,7 @@ pnpm build
    | `NEXT_PUBLIC_SITE_URL` | optional; defaults to the Vercel production URL |
 
 3. **Push.** CI runs on every push and pull request. Vercel deploys `main` to production and builds a preview for each pull request.
+4. **Domain (optional).** Add your domain under the Vercel project's Domains settings, then create the DNS record Vercel shows. For a subdomain that is a CNAME, for example `afterimage` → the `*.vercel-dns-*.com` target Vercel gives you. HTTPS is issued automatically once it resolves.
 
 ## Project layout
 
@@ -203,6 +218,7 @@ src/
   games/<id>/logic.ts    pure rules: targets from a seed, scoring, pick validation (server and browser)
   games/<id>/ui.tsx      the stimulus, afterimage, input, reveal and tile components
   games/<id>/copy.ts     the round lines for each score band
+  games/estimation/      shared pieces for flight, dots, rod and angle (scoring curve, legend, reveal layout)
   engine/                the shared round loop (useRun) and the game screen
   lib/                   seeded RNG, colour maths, copy picker, share text, session signing
   lib/store/             the Store interface, Postgres store and file store
@@ -211,7 +227,7 @@ supabase/migrations/     database schema and the app role
 docs/design.md           the full design spec
 ```
 
-To add a game, add its ID to `GAME_IDS`, implement `GameLogic` and `GameUI`, and register them in `src/games/registry.ts` and `src/games/ui-registry.ts`. Add a scoring explanation and a database migration that extends the game checks on both `runs` and `challenges`. The shared engine handles the round loop.
+To add a game, add its ID to `GAME_IDS`, implement `GameLogic` and `GameUI` (set `direct: true` for a prompt-and-answer game with no stimulus), and register them in `src/games/registry.ts` and `src/games/ui-registry.ts`. Add a scoring explanation and a database migration that extends the game checks on both `runs` and `challenges`. The shared engine handles the round loop.
 
 ## Credits
 

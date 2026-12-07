@@ -14,6 +14,8 @@ const YOURS = INK;
 const GHOST = "#C6FFA0";
 const CENTER = "absolute inset-0 grid place-items-center px-8";
 const SIZE = "w-full max-w-[min(280px,42dvh)]";
+/** Minimum angle between the "target" and "you" labels in the reveal. */
+const LABEL_GAP = 30;
 
 /** A point at `degrees` anticlockwise from "right", in the 100×100 diagram (y points down). */
 function endpoint(degrees: number, radius: number): [number, number] {
@@ -21,19 +23,20 @@ function endpoint(degrees: number, radius: number): [number, number] {
   return [50 + Math.cos(radians) * radius, 50 - Math.sin(radians) * radius];
 }
 
-function Sweep({ base, degrees, color, dashed, label, labelRadius = 51 }: {
+function Sweep({ base, degrees, color, dashed, label, labelAt = degrees }: {
   base: number;
   degrees: number;
   color: string;
   dashed?: boolean;
   /** a word written just past the ray's tip */
   label?: string;
-  labelRadius?: number;
+  /** where the label sits, in degrees from the base (defaults to the ray itself) */
+  labelAt?: number;
 }) {
   const [startX, startY] = endpoint(base, 29);
   const [sweepX, sweepY] = endpoint(base + degrees, 29);
   const [rayX, rayY] = endpoint(base + degrees, 43);
-  const [labelX, labelY] = endpoint(base + degrees, labelRadius);
+  const [labelX, labelY] = endpoint(base + labelAt, 51);
   return (
     <>
       {degrees === FULL_SWEEP ? (
@@ -88,20 +91,31 @@ function Diagram({ base, pick, answer, showHint, labelled }: {
 }) {
   const [x, y] = endpoint(base, 44);
   const revealing = answer !== undefined;
-  // rays a few degrees apart: move "you" further out so the words don't collide
-  const close = answer !== undefined && pick !== undefined && Math.abs(answer - pick) < 16;
+  // Rays less than LABEL_GAP apart: fan the two words out sideways, the larger sweep's word
+  // further anticlockwise, so "target" and "you" never sit on top of each other.
+  let answerLabel = answer;
+  let pickLabel = pick;
+  if (answer !== undefined && pick !== undefined && Math.abs(answer - pick) < LABEL_GAP) {
+    const middle = (answer + pick) / 2;
+    const side = answer >= pick ? 1 : -1;
+    answerLabel = middle + side * LABEL_GAP / 2;
+    pickLabel = middle - side * LABEL_GAP / 2;
+  }
   return (
     <svg viewBox="0 0 100 100" className="block h-full w-full overflow-visible" aria-hidden>
       <circle cx="50" cy="50" r="44" fill="none" stroke={INK} strokeOpacity="0.15" strokeWidth="0.65" />
       <line x1="50" y1="50" x2={x} y2={y} stroke={INK} strokeOpacity="0.55" strokeWidth="1.5" strokeLinecap="round" />
       {showHint ? <TurnHint base={base} /> : null}
       {answer !== undefined ? (
-        <Sweep base={base} degrees={answer} color={ANGLE_ACCENT} label={labelled ? "target" : undefined} />
+        <Sweep
+          base={base} degrees={answer} color={ANGLE_ACCENT}
+          label={labelled ? "target" : undefined} labelAt={answerLabel}
+        />
       ) : null}
       {pick !== undefined ? (
         <Sweep
           base={base} degrees={pick} color={YOURS} dashed={revealing}
-          label={labelled ? "you" : undefined} labelRadius={close ? 60 : 51}
+          label={labelled ? "you" : undefined} labelAt={pickLabel}
         />
       ) : null}
       <circle cx="50" cy="50" r="2.2" fill={INK} />

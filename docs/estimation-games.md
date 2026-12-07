@@ -20,7 +20,7 @@ Flight, Dots, Rod, and Angle extend Afterimage's five-round format to motion pre
 
 ## Dots · estimate a flashed quantity
 
-1. **Cue.** A seeded field of dots appears all at once. Points come from shuffled cells with jitter and varied radii so all dots remain distinct at phone sizes. Overall dot size loosely compensates for the count.
+1. **Cue.** A seeded field of dots appears all at once, with a countdown of the seconds left to count. Points come from shuffled cells with jitter and varied radii so all dots remain distinct at phone sizes. Overall dot size loosely compensates for the count.
 2. **Answer.** The field disappears completely. The transition briefly leaves a solid glow with no individual dots. Type a whole-number estimate using the keyboard or numeric keypad.
 3. **Reveal.** Bring back the same field and compare the actual count, guess, and absolute count difference.
 4. **Modes.** Easy shows 8–24 dots for 1.8 seconds, hard 14–42 for 1.1 seconds, and brutal 22–64 for 0.7 seconds. Brutal allows eight seconds to answer.
@@ -48,4 +48,13 @@ Flight, Dots, Rod, and Angle extend Afterimage's five-round format to motion pre
 - Round scores are rounded to two decimal places. A non-exact answer is capped at 9.99 so 10 always means an exact match.
 - Each ID joins the home shelf, navigation, scoring guide, and stats. Daily games use hard mode. Challenge links replay the creator's seed and mode. The server regenerates targets and scores validated integer picks.
 - Extend both database game constraints in one migration. Existing runs and challenge links keep their IDs and data.
-- Verify deterministic targets, scoring boundaries, both directions of flight, readable dots, touch and keyboard controls, a reflex angle, and the four games' solo, daily, and challenge save paths.
+- Verify deterministic targets, scoring boundaries, left-to-right flight, readable dots, touch and keyboard controls, a reflex angle, an untouched starting pick scoring under 1, and the four games' solo, daily, and challenge save paths.
+
+## Screenshots
+
+Each image shows the cue (or prompt), an answer in progress and the reveal, from real rounds on the live site.
+
+![flight](images/flight.png)
+![dots](images/dots.png)
+![rod](images/rod.png)
+![angle](images/angle.png)
