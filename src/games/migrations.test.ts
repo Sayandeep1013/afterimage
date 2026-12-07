@@ -15,7 +15,8 @@ const sql = readdirSync(dir)
 
 /** The game list of the newest migration that (re)defines this constraint. */
 function latestGameList(constraint: string): string[] {
-  const pattern = new RegExp(`${constraint} check \(game in \(([^)]*)\)\)`, "g");
+  // [(] and [)] match literal parentheses without escapes
+  const pattern = new RegExp(`${constraint} check [(]game in [(]([^)]*)[)][)]`, "g");
   let last: string | undefined;
   for (const file of sql) for (const m of file.matchAll(pattern)) last = m[1];
   if (last === undefined) throw new Error(`no migration defines ${constraint}`);
