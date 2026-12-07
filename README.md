@@ -54,12 +54,13 @@ A colour fills the screen for five seconds (2.5 on hard, 1.5 on brutal). You reb
 
 You hear a pure tone. The wave on screen only shows that something is playing; it looks the same at every pitch, so you have to listen. Then you drag up or down (or use the step and play buttons) to retune a live tone until it sounds the same. The reveal plays both back and tells you how many semitones off you were.
 
-![sound: the tone's waveform while it plays, retuning by dragging, and the reveal comparing 218 Hz with 238 Hz](docs/images/sound.png)
+![sound: the pitch-neutral wave while the tone plays, retuning with the step and play buttons, and the reveal comparing 493 Hz with 576 Hz](docs/images/sound.png)
 
 ### time
 
 A light stays on for some duration between 0.4 and 8 seconds, then goes out. You press and hold anywhere (or hold space) to keep it on for what feels like the same length of time. The reveal replays both durations as bars on one timeline.
 
+![time: the light on, holding with the counter at 0.68 s, and the reveal comparing 1.07 s with 0.87 s for a score of 6.05](docs/images/time.png)
 
 ### shape
 
