@@ -1,4 +1,5 @@
 import { rngFor, round2 } from "@/lib/rng";
+import { startAwayFrom } from "../estimation/score";
 import type { GameLogic } from "../types";
 import { SPLIT_LINES } from "./copy";
 
@@ -28,7 +29,9 @@ export const splitLogic: GameLogic<SplitPick, SplitPick> = {
     const rng = rngFor(seed, "split:targets");
     return Array.from({ length: rounds }, () => ({ percent: rng.int(12, 88) }));
   },
-  initialPick: () => ({ percent: 50 }),
+  initialPick: (seed, round, target) => ({
+    percent: startAwayFrom(rngFor(seed, `split:start:${round}`), target.percent, 0, 100, 20),
+  }),
   parsePick(raw) {
     if (!raw || typeof raw !== "object" || !("percent" in raw)) return null;
     const { percent } = raw;

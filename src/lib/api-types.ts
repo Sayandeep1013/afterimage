@@ -89,4 +89,21 @@ export type StatsRun = {
   createdAt: string;
 };
 
-export type StatsResponse = { runs: StatsRun[] };
+/** One game's numbers over every run this device has stored. */
+export type StatsGame = {
+  game: GameId;
+  runs: number;
+  best: number;
+  average: number;
+  /** distinct daily dates (YYYY-MM-DD), newest first */
+  dailyDates: string[];
+  /** latest totals, oldest first */
+  recentTotals: number[];
+};
+
+export type StatsResponse = {
+  /** games this device has played; absent games have no runs */
+  games: StatsGame[];
+  /** the device's most recent runs across all games, newest first */
+  recent: StatsRun[];
+};

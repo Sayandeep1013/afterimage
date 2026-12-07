@@ -13,6 +13,7 @@ import {
   DuplicateError,
   type Board,
   type ChallengeRecord,
+  type GameSummary,
   type LeaderboardQuery,
   type NewChallenge,
   type NewRun,
@@ -264,5 +265,26 @@ export class FileStore implements Store {
     const mine = d.runs.filter((r) => r.device_id === deviceId).reverse();
     mine.sort((a, b) => b.created_at.localeCompare(a.created_at));
     return mine.slice(0, Math.max(0, Math.floor(limit))).map(clone);
+  }
+
+  async gameSummaries(deviceId: string, recentPerGame: number): Promise<GameSummary[]> {
+    const d = await this.load();
+    const byGame = new Map<GameId, RunRecord[]>();
+    for (const r of d.runs) {
+      if (r.device_id === deviceId) byGame.set(r.game, [...(byGame.get(r.game) ?? []), r]);
+    }
+    const keep = Math.max(0, Math.floor(recentPerGame));
+    return [...byGame].map(([game, runs]) => {
+      const chrono = [...runs].sort((a, b) => a.created_at.localeCompare(b.created_at));
+      const dailies = new Set(runs.filter((r) => r.kind === "daily" && r.daily_date).map((r) => r.daily_date!));
+      return {
+        game,
+        runs: runs.length,
+        best: Math.max(...runs.map((r) => r.total)),
+        average: runs.reduce((sum, r) => sum + r.total, 0) / runs.length,
+        dailyDates: [...dailies].sort().reverse(),
+        recentTotals: keep ? chrono.slice(-keep).map((r) => r.total) : [],
+      };
+    });
   }
 }

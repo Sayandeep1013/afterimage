@@ -46,7 +46,7 @@ Each game has 5 rounds scored 0–10 (to 2 dp), for a total out of 50.
 | `/api/leaderboard` GET | `?game&mode&kind&date&code&limit` → entries |
 | `/api/challenge` POST | `{runId}` → `{code}` (only the run's own device may create it) |
 | `/api/challenge/{code}` GET | the challenge plus its scores |
-| `/api/stats` GET | `?device=` → this device's runs |
+| `/api/stats` GET | `?device=` → per-game best, average and daily dates over all of this device's runs, plus its 25 latest runs |
 | `/api/og` GET | a share image for a challenge or daily result |
 
 ---
@@ -191,4 +191,4 @@ Split uses an unmarked horizontal bar. Cleveland and McGill's graphical-percepti
 
 Trace draws on spatial sequence recall in the Corsi literature. Afterimage uses a fixed 4 × 4 board, a whole-grid afterimage, editable recall and partial credit for each exact step. Easy shows 4 cells at 780 ms per step, hard shows 5 at 600 ms, and brutal shows 7 at 440 ms with a 9 s input limit. The reveal lines up numbered grids for the original and the attempt. [Digital Corsi task, Journal of Vision](https://pmc.ncbi.nlm.nih.gov/articles/PMC11305427/)
 
-Both games use the same five-round loop, with results out of 50. The home grid gives each game a solo and daily entry point. Dailies use hard, challenge links replay the creator's seed and mode, and stats and leaderboards stay per game. The server regenerates and scores both targets from the existing session data. Migration `0003_add_split_and_trace.sql` extends both database checks so results and challenge links can be saved.
+Both games use the same five-round loop, with results out of 50. The home grid gives each game a solo and daily entry point. Dailies use hard, challenge links replay the creator's seed and mode, and stats and leaderboards stay per game. The server regenerates and scores both targets from the existing session data. Migration `0003_more_games.sql` extends both database checks for all six new games so results and challenge links can be saved.

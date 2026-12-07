@@ -46,6 +46,8 @@ function Input({ pick, setPick, submit, disabled }: InputProps<Dot[], number>) {
         <label htmlFor="dots-count" className="text-[17px]">how many dots did you see?</label>
         <input
           id="dots-count"
+          // the field is the only control: focus it so typing (or the phone keypad) works at once
+          autoFocus
           type="text"
           inputMode="numeric"
           enterKeyHint="done"

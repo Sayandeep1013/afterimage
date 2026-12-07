@@ -4,6 +4,8 @@ import { dotsLogic, type Dot } from "../dots/logic";
 import { FLIGHT_CUTOFF, flightLogic, flightPoint, runwayX } from "../flight/logic";
 import { GAME_LOGIC, GAME_ORDER } from "../registry";
 import { rodLogic } from "../rod/logic";
+import { rngFor } from "@/lib/rng";
+import { startAwayFrom } from "./score";
 import { MODES, ROUNDS } from "../types";
 
 const GAMES = ["flight", "dots", "rod", "angle"] as const;
@@ -82,3 +84,30 @@ it.each([["flight", 1000], ["dots", 100], ["rod", 1000], ["angle", 360]] as cons
     for (const value of [-1, max + 1, 0.1, "12", null, {}, NaN, Infinity]) expect(parsePick(value)).toBeNull();
   },
 );
+
+it("keeps a seeded start at least the gap away from the answer, inside the range", () => {
+  for (let i = 0; i < 500; i++) {
+    const rng = rngFor(`start-${i}`, "test");
+    const answer = i % 101;
+    const start = startAwayFrom(rng, answer, 0, 100, 20);
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(start).toBeLessThanOrEqual(100);
+    expect(Math.abs(start - answer)).toBeGreaterThanOrEqual(20);
+  }
+  // no room on either side: the farther end
+  expect(startAwayFrom(rngFor("x", "y"), 4, 0, 10, 20)).toBe(10);
+});
+
+it.each(MODES)("never hands out points for submitting the starting pick (%s)", (mode) => {
+  for (const game of ["split", "flight", "rod", "angle"] as const) {
+    const logic = GAME_LOGIC[game];
+    for (let s = 0; s < 40; s++) {
+      const seed = `untouched-${game}-${s}`;
+      for (const [round, target] of logic.targets(seed, mode, ROUNDS).entries()) {
+        const start = logic.initialPick(seed, round, target, mode);
+        expect(logic.parsePick(start)).toEqual(start);
+        expect(logic.score(target, start, mode)).toBeLessThan(1);
+      }
+    }
+  }
+});

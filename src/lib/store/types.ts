@@ -29,6 +29,18 @@ export type RunRecord = {
 
 export type NewRun = Omit<RunRecord, "id" | "created_at">;
 
+/** One game's totals for a device, computed over every run it has stored. */
+export type GameSummary = {
+  game: GameId;
+  runs: number;
+  best: number;
+  average: number;
+  /** distinct YYYY-MM-DD dates of this game's daily runs, newest first */
+  dailyDates: string[];
+  /** totals of the latest runs, oldest first (for the sparkline) */
+  recentTotals: number[];
+};
+
 /** A challenge. Mirrors the `challenges` table. */
 export type ChallengeRecord = {
   code: string;
@@ -100,4 +112,6 @@ export interface Store {
   getChallengeByRun(runId: string): Promise<ChallengeRecord | null>;
   /** Most recent first. */
   runsForDevice(deviceId: string, limit: number): Promise<RunRecord[]>;
+  /** Per-game totals over all of the device's runs; `recentTotals` holds at most `recentPerGame`. */
+  gameSummaries(deviceId: string, recentPerGame: number): Promise<GameSummary[]>;
 }

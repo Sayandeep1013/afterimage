@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { GAME_LOGIC, GAME_ORDER } from "@/games/registry";
 import { GAME_UI } from "@/games/ui-registry";
 import type { GameId } from "@/games/types";
-import type { StatsRun } from "@/lib/api-types";
+import type { StatsGame, StatsResponse } from "@/lib/api-types";
 import { api } from "@/lib/client/api";
 import { getDeviceId } from "@/lib/client/device";
 import { GameIcon } from "./GameIcon";
@@ -39,25 +39,21 @@ function Sparkline({ values, color }: { values: number[]; color: string }) {
 }
 
 export function StatsView({ today }: { today: string }) {
-  const [runs, setRuns] = useState<StatsRun[] | null>(null);
+  const [stats, setStats] = useState<StatsResponse | null>(null);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     api
       .stats(getDeviceId())
-      .then((r) => setRuns(r.runs))
+      .then(setStats)
       .catch(() => setFailed(true));
   }, []);
 
-  const byGame = useMemo(() => {
-    const out = new Map<GameId, StatsRun[]>();
-    for (const r of runs ?? []) out.set(r.game, [...(out.get(r.game) ?? []), r]);
-    return out;
-  }, [runs]);
+  const byGame = useMemo(() => new Map<GameId, StatsGame>((stats?.games ?? []).map((g) => [g.game, g])), [stats]);
 
   if (failed) return <p className="mt-10 text-[14px] ink-56">couldn&apos;t load stats right now.</p>;
-  if (!runs) return <div className="mt-10 h-40 rounded-[var(--radius-card)] bg-panel" aria-busy />;
-  if (runs.length === 0)
+  if (!stats) return <div className="mt-10 h-40 rounded-[var(--radius-card)] bg-panel" aria-busy />;
+  if (stats.games.length === 0)
     return (
       <div className="mt-10 rounded-[var(--radius-card)] bg-panel p-8">
         <p className="text-[18px]">nothing yet.</p>
@@ -72,12 +68,8 @@ export function StatsView({ today }: { today: string }) {
     <div className="mt-10 flex flex-col gap-4">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {GAME_ORDER.map((id, i) => {
-          const list = byGame.get(id) ?? [];
+          const summary = byGame.get(id);
           const logic = GAME_LOGIC[id];
-          const best = list.reduce((m, r) => Math.max(m, r.total), 0);
-          const avg = list.length ? list.reduce((s, r) => s + r.total, 0) / list.length : 0;
-          const dailies = new Set(list.filter((r) => r.kind === "daily" && r.dailyDate).map((r) => r.dailyDate!));
-          const chrono = [...list].sort((a, b) => a.createdAt.localeCompare(b.createdAt)).slice(-24);
           return (
             <section
               key={id}
@@ -87,17 +79,17 @@ export function StatsView({ today }: { today: string }) {
               <div className="flex items-center gap-3">
                 <GameIcon accent={logic.accent} Glyph={GAME_UI[id].Glyph} size={32} />
                 <h2 className="text-[22px] tracking-[-0.04em]">{logic.name}</h2>
-                <span className="ml-auto num text-[12px] ink-36">{list.length} runs</span>
+                <span className="ml-auto num text-[12px] ink-36">{summary?.runs ?? 0} runs</span>
               </div>
-              {list.length ? (
+              {summary ? (
                 <>
                   <dl className="mt-6 grid grid-cols-3 gap-3">
-                    <Stat label="best" value={best.toFixed(2)} />
-                    <Stat label="average" value={avg.toFixed(2)} />
-                    <Stat label="daily streak" value={String(streak(dailies, today))} />
+                    <Stat label="best" value={summary.best.toFixed(2)} />
+                    <Stat label="average" value={summary.average.toFixed(2)} />
+                    <Stat label="daily streak" value={String(streak(new Set(summary.dailyDates), today))} />
                   </dl>
                   <div className="mt-5">
-                    <Sparkline values={chrono.map((r) => r.total)} color={logic.accent} />
+                    <Sparkline values={summary.recentTotals} color={logic.accent} />
                   </div>
                 </>
               ) : (
@@ -111,7 +103,7 @@ export function StatsView({ today }: { today: string }) {
       <section className="anim-rise mt-6">
         <h2 className="tracked mb-3 text-[12px] ink-36">recent</h2>
         <ol>
-          {runs.slice(0, 25).map((r) => (
+          {stats.recent.map((r) => (
             <li key={r.runId} className="flex h-10 items-center gap-4 border-b border-ink/6 text-[14px]">
               <span className="w-14">{GAME_LOGIC[r.game].name}</span>
               <span className="w-20 text-[12.5px] ink-56">{r.kind === "solo" ? r.mode : r.kind}</span>

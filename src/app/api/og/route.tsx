@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
 import { GAME_LOGIC } from "@/games/registry";
 import { isGameId } from "@/games/types";
+import { ogScores } from "@/lib/og-params";
 
 export const runtime = "nodejs";
 
@@ -16,13 +17,7 @@ export function GET(req: Request) {
   const game = isGameId(gameParam) ? gameParam : null;
   const logic = game ? GAME_LOGIC[game] : null;
   const accent = logic?.accent ?? "#FF5A4E";
-  const totalRaw = Number(url.searchParams.get("total"));
-  const total = Number.isFinite(totalRaw) && totalRaw >= 0 && totalRaw <= 50 ? totalRaw : null;
-  const scores = (url.searchParams.get("scores") ?? "")
-    .split(",")
-    .map(Number)
-    .filter((n) => Number.isFinite(n) && n >= 0 && n <= 10)
-    .slice(0, 5);
+  const { total, scores } = ogScores(url.searchParams);
   const by = (url.searchParams.get("by") ?? "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 3);
   const label = (url.searchParams.get("label") ?? "").toLowerCase().replace(/[^a-z0-9 ·]/g, "").slice(0, 32);
 

@@ -15,6 +15,7 @@ import {
   DuplicateError,
   type Board,
   type ChallengeRecord,
+  type GameSummary,
   type LeaderboardQuery,
   type NewChallenge,
   type NewRun,
@@ -240,5 +241,33 @@ export class PgStore implements Store {
       order by created_at desc
       limit ${Math.max(0, Math.floor(limit))}`;
     return rows.map(toRun);
+  }
+
+  async gameSummaries(deviceId: string, recentPerGame: number): Promise<GameSummary[]> {
+    const keep = Math.max(0, Math.floor(recentPerGame));
+    // Aggregates cover every run of the device; only the sparkline is capped, per game.
+    const rows = await this.sql<Row[]>`
+      with mine as (
+        select game, kind, total, daily_date, created_at,
+          row_number() over (partition by game order by created_at desc) as recency
+        from public.runs where device_id = ${deviceId}
+      )
+      select game,
+        count(*)::int as runs,
+        max(total) as best,
+        avg(total)::float8 as average,
+        coalesce(array_agg(distinct daily_date::text) filter (where kind = 'daily' and daily_date is not null),
+          '{}') as daily_dates,
+        coalesce(array_agg(total order by created_at) filter (where recency <= ${keep}), '{}') as recent_totals
+      from mine
+      group by game`;
+    return rows.map((row) => ({
+      game: str(row.game) as GameId,
+      runs: num(row.runs),
+      best: num(row.best),
+      average: num(row.average),
+      dailyDates: (Array.isArray(row.daily_dates) ? row.daily_dates.map(str) : []).sort().reverse(),
+      recentTotals: numArray(row.recent_totals),
+    }));
   }
 }

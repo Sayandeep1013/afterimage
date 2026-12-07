@@ -222,4 +222,29 @@ describe("FileStore", () => {
     const runs = await s.runsForDevice("device-aaaaaaaa", 3);
     expect(runs.map((r) => r.id)).toEqual([ids[4], ids[3], ids[2]]);
   });
+
+  it("summarises every run of each game, however many other games were played since", async () => {
+    const s = new FileStore(file);
+    await s.insertRun(newRun({ total: 49, kind: "daily", daily_date: "2026-12-06" }));
+    await s.insertRun(newRun({ total: 20, kind: "daily", daily_date: "2026-12-07" }));
+    // many newer runs of another game must not push color's best or dailies out
+    for (let i = 0; i < 30; i++) await s.insertRun(newRun({ game: "dots", total: i }));
+    await s.insertRun(newRun({ game: "color", total: 30, device_id: "device-bbbbbbbb" }));
+
+    const summaries = await s.gameSummaries("device-aaaaaaaa", 3);
+    const color = summaries.find((g) => g.game === "color");
+    const dots = summaries.find((g) => g.game === "dots");
+    expect(color).toEqual({
+      game: "color",
+      runs: 2,
+      best: 49,
+      average: 34.5,
+      dailyDates: ["2026-12-07", "2026-12-06"],
+      recentTotals: [49, 20],
+    });
+    expect(dots?.runs).toBe(30);
+    expect(dots?.best).toBe(29);
+    expect(dots?.recentTotals).toEqual([27, 28, 29]);
+    expect(summaries).toHaveLength(2);
+  });
 });

@@ -1,6 +1,6 @@
 import { rngFor } from "@/lib/rng";
 import { ESTIMATION_LINES } from "../estimation/copy";
-import { estimationScore, integerPick, MAX_POSITION, positionPercent } from "../estimation/score";
+import { estimationScore, integerPick, MAX_POSITION, positionPercent, startAwayFrom } from "../estimation/score";
 import type { GameLogic, Mode } from "../types";
 
 export type FlightTarget = { start: number; landing: number; height: number };
@@ -50,7 +50,9 @@ export const flightLogic: GameLogic<FlightTarget, number> = {
         : { start: MAX_POSITION - start, landing: MAX_POSITION - landing, height };
     });
   },
-  initialPick: () => 500,
+  // A fixed middle start sits 7–44 points from every landing and would earn free points.
+  initialPick: (seed, round, target) =>
+    startAwayFrom(rngFor(seed, `flight:start:${round}`), target.landing, 0, MAX_POSITION, 250),
   parsePick: (raw) => integerPick(raw, MAX_POSITION),
   score: (target, pick) => estimationScore(positionPercent(pick - target.landing), 13),
   describeTarget: (target) => describe(target.landing),

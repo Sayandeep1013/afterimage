@@ -1,6 +1,6 @@
 import { rngFor } from "@/lib/rng";
 import { ESTIMATION_LINES } from "../estimation/copy";
-import { estimationScore, integerPick, MAX_POSITION, positionPercent } from "../estimation/score";
+import { estimationScore, integerPick, MAX_POSITION, positionPercent, startAwayFrom } from "../estimation/score";
 import type { GameLogic } from "../types";
 
 export type RodTarget = { position: number; width: number };
@@ -36,7 +36,9 @@ export const rodLogic: GameLogic<RodTarget, number> = {
       return { position: rng.int(40, 960), width: rng.int(64, 100) };
     });
   },
-  initialPick: () => 500,
+  // The mark starts at least 20 points from the answer (easy prompts include 50%).
+  initialPick: (seed, round, target) =>
+    startAwayFrom(rngFor(seed, `rod:start:${round}`), target.position, 0, MAX_POSITION, 200),
   parsePick: (raw) => integerPick(raw, MAX_POSITION),
   score: (target, pick) => estimationScore(positionPercent(pick - target.position), 9),
   describeTarget: (target) => describeRod(target.position),
