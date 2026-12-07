@@ -52,15 +52,14 @@ A colour fills the screen for five seconds (2.5 on hard, 1.5 on brutal). You reb
 
 ### sound
 
-You hear a pure tone and watch its waveform. Then you drag up or down to retune a live tone until it sounds the same. The reveal plays both back and tells you how many semitones off you were.
+You hear a pure tone. The wave on screen only shows that something is playing; it looks the same at every pitch, so you have to listen. Then you drag up or down (or use the step and play buttons) to retune a live tone until it sounds the same. The reveal plays both back and tells you how many semitones off you were.
 
 ![sound: the tone's waveform while it plays, retuning by dragging, and the reveal comparing 218 Hz with 238 Hz](docs/images/sound.png)
 
 ### time
 
-A ring sweeps around for some duration between 0.4 and 8 seconds. You press and hold anywhere (or hold space) for what feels like the same length of time.
+A light stays on for some duration between 0.4 and 8 seconds, then goes out. You press and hold anywhere (or hold space) to keep it on for what feels like the same length of time. The reveal replays both durations as bars on one timeline.
 
-![time: the ring sweeping, the hold counter at 1.13 s, and the reveal scoring 8.89 for holding 0.18 s too long](docs/images/time.png)
 
 ### shape
 
@@ -70,7 +69,7 @@ A shape appears at some position, size and angle. You drag it back into place: t
 
 ### split
 
-A bar lights up partway across. Once it fades, use the slider to recreate the lit proportion. The reveal stacks the two bars and shows the difference in percentage points.
+A bar lights up partway across, with a countdown showing how long you have to look. Once it fades, use the slider to recreate the lit proportion. The reveal stacks the two bars and shows the difference in percentage points.
 
 ### trace
 
@@ -78,19 +77,19 @@ Cells light up one at a time on a 4 × 4 grid. Tap them back in order, with undo
 
 ### flight
 
-A ball flies across a runway and disappears midair. Mark where you think it would land, then see the rest of its path and how far off your mark was.
+A ball flies left to right across a runway, its path drawn behind it, and disappears midair. With the path so far still on screen, mark where it would land, then see the rest of its path and how far off your mark was.
 
 ### dots
 
-A field of dots flashes on screen and disappears. Type how many you think you saw, then compare your guess with the original count.
+A field of dots flashes on screen for a counted-down moment and disappears. Type how many you think you saw, then compare your guess with the original count.
 
 ### rod
 
-Given a percentage such as 22.5%, mark that fraction of an unmarked rod, measured from the left end.
+Given a percentage such as 22.5%, drag a cut along an unmarked rod until the lit part from the left end is that share. The round opens straight on the prompt.
 
 ### angle
 
-Draw the requested clockwise angle by turning a ray around its joint. The shaded sweep distinguishes larger angles such as 270°.
+Draw the requested angle by turning your ray anticlockwise from a fixed one, as in maths (90° points up). The shaded sweep distinguishes larger angles such as 270°. The round opens straight on the prompt.
 
 [Research and detailed plans for the four estimation games](docs/estimation-games.md)
 
@@ -124,10 +123,10 @@ Each game compares what you gave with the original and turns the gap into a scor
 | shape | overlap of the two shapes on the same grid (intersection over union) | `10 · IoU^0.38 · (1 − ½ · rotation error)`, with rotation compared modulo the shape's symmetry |
 | split | absolute fill difference in percentage points | `10 · e^(−(gap / 12)²)` |
 | trace | fraction of cells recalled at the right step | `10 · correct steps / total steps` |
-| flight | landing error as percentage points of the runway | `10 · e^(−(gap / 13)²)` |
+| flight | landing error as percentage points of the runway | `10 · e^(−(gap / 10)²)` |
 | dots | count error relative to the actual count | `10 · e^(−((guess − count) / (0.35 · count))²)` |
 | rod | mark error as percentage points of the rod | `10 · e^(−(gap / 9)²)` |
-| angle | difference in clockwise sweep degrees | `10 · e^(−(gap / 25)²)` |
+| angle | difference in anticlockwise sweep degrees | `10 · e^(−(gap / 25)²)` |
 
 ### Why the board can be trusted
 

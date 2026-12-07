@@ -30,15 +30,17 @@ describe.each(GAMES)("%s registration", (game) => {
 
 it("lands exactly where the simulation and scoring agree, with a hidden final segment in every mode", () => {
   const targets = flightLogic.targets("flight test", "hard", ROUNDS);
-  expect(targets.some((target) => target.start < target.landing)).toBe(true);
-  expect(targets.some((target) => target.start > target.landing)).toBe(true);
+  // every flight runs left to right
+  for (const mode of MODES) {
+    for (const target of flightLogic.targets(`flight ${mode}`, mode, 20)) expect(target.start).toBeLessThan(target.landing);
+  }
   for (const target of targets) {
     expect(flightPoint(target, 0)).toEqual([runwayX(target.start), 60]);
     expect(flightPoint(target, 1)).toEqual([runwayX(target.landing), 60]);
     for (const mode of MODES) expect(flightPoint(target, FLIGHT_CUTOFF[mode])[1]).toBeLessThan(60);
     expect(flightLogic.score(target, target.landing, "hard")).toBe(10);
   }
-  expect(flightLogic.score(targets[0]!, targets[0]!.landing - 130, "hard")).toBe(3.68);
+  expect(flightLogic.score(targets[0]!, targets[0]!.landing - 100, "hard")).toBe(3.68);
 });
 
 it("produces readable dot fields and scores count errors relatively", () => {
@@ -67,8 +69,11 @@ it("scores a decimal rod prompt on its own scale and reserves 10 for an exact an
 });
 
 it("constructs clockwise reflex sweeps and keeps both ends of the sweep distinct", () => {
-  expect(sweepAt(0, -10, 0)).toBe(270);
-  expect(sweepAt(0, -10, 180)).toBe(90);
+  // anticlockwise from the fixed ray, screen y pointing down: straight up is 90°
+  expect(sweepAt(0, -10, 0)).toBe(90);
+  expect(sweepAt(0, 10, 0)).toBe(270);
+  expect(sweepAt(0, -10, 180)).toBe(270);
+  expect(sweepAt(10, -10, 0)).toBe(45);
   expect(angleLogic.score({ degrees: 270, base: 0 }, 270, "easy")).toBe(10);
   expect(angleLogic.score({ degrees: 270, base: 0 }, 90, "easy")).toBe(0);
   expect(angleLogic.score({ degrees: 350, base: 0 }, 360, "brutal"))

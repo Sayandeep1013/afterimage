@@ -6,6 +6,7 @@ import {
   useSyncExternalStore,
   type CSSProperties,
   type PointerEvent,
+  type ReactNode,
 } from "react";
 import { clamp } from "@/lib/rng";
 import { startTone, type ToneHandle } from "@/lib/client/audio";
@@ -29,8 +30,10 @@ const INK = "#F4F3EF";
 
 /** px of vertical drag per octave */
 const OCTAVE_PX = 180;
-/** how long an arrow-key blip sounds */
+/** how long an arrow-key or step-button blip sounds */
 const BLIP_MS = 260;
+/** how long the "play" button sounds your tone */
+const LISTEN_MS = 1100;
 
 /* ───────── shared bits ───────── */
 
@@ -73,9 +76,18 @@ type WaveProps = {
   drift?: number;
   lineWidth?: number;
   glow?: number;
+  /**
+   * Draw the same wave whatever the pitch: it only shows that a tone is sounding.
+   * Used before the reveal, where a pitch-shaped wave would be a visual answer key.
+   */
+  neutral?: boolean;
   className?: string;
   style?: CSSProperties;
 };
+
+/** cycles and scroll rate of a neutral wave */
+const NEUTRAL_CYCLES = 2.75;
+const NEUTRAL_SPEED = 0.9;
 
 /**
  * A live sine trace on a canvas. Device-pixel-ratio aware; the drawing loop
@@ -98,7 +110,8 @@ function WaveCanvas(props: WaveProps) {
     let raf = 0;
     let last = performance.now();
     let phase = 0;
-    let cycles = cyclesFor(live.current.hz);
+    const cyclesOf = (p: WaveProps) => (p.neutral ? NEUTRAL_CYCLES : cyclesFor(p.hz));
+    let cycles = cyclesOf(live.current);
     let level = live.current.level ?? 1;
     let drawn = "";
 
@@ -118,7 +131,7 @@ function WaveCanvas(props: WaveProps) {
         drawn = "";
       }
 
-      const goalCycles = cyclesFor(p.hz);
+      const goalCycles = cyclesOf(p);
       const goalLevel = p.level ?? 1;
       if (reduced) {
         cycles = goalCycles;
@@ -126,7 +139,8 @@ function WaveCanvas(props: WaveProps) {
       } else {
         cycles += (goalCycles - cycles) * (1 - Math.exp(-dt * 16));
         level += (goalLevel - level) * (1 - Math.exp(-dt * 10));
-        phase += dt * (p.drift ?? 1) * Math.PI * 2 * (0.45 + visPos(p.hz) * 0.9);
+        const speed = p.neutral ? NEUTRAL_SPEED : 0.45 + visPos(p.hz) * 0.9;
+        phase += dt * (p.drift ?? 1) * Math.PI * 2 * speed;
       }
 
       const key = `${bw}x${bh}|${cycles.toFixed(4)}|${level.toFixed(4)}|${phase.toFixed(4)}|${p.color}|${p.invert ? 1 : 0}`;
@@ -261,7 +275,8 @@ function Stimulus({ target, durationMs }: StimulusProps<SoundTarget>) {
 
   return (
     <div className="absolute inset-0 bg-black" style={{ animation: "fade-in 160ms var(--ease) both" }}>
-      <WaveCanvas hz={target.hz} color={ACCENT} className="absolute inset-x-0 top-[26%] h-[36%] w-full" />
+      {/* neutral: the wave says "a tone is playing", never which one. listen. */}
+      <WaveCanvas hz={target.hz} neutral color={ACCENT} className="absolute inset-x-0 top-[26%] h-[36%] w-full" />
       <div className="absolute inset-x-6 top-[66%]">
         <div className="h-[2px] overflow-hidden rounded-full bg-ink/8">
           <div ref={barRef} className="h-full origin-left" style={{ background: ACCENT, opacity: 0.7 }} />
@@ -279,13 +294,13 @@ function Ghost({ target, durationMs }: GhostProps<SoundTarget>) {
   return (
     <div className="absolute inset-0 bg-black">
       <div className="anim-ghost absolute inset-x-0 top-[26%] h-[36%]" style={{ animationDuration: `${durationMs}ms` }}>
-        <WaveCanvas hz={target.hz} color={GHOST} invert drift={0} lineWidth={7} glow={28} className="h-full w-full" />
+        <WaveCanvas hz={target.hz} neutral color={GHOST} invert drift={0} lineWidth={7} glow={28} className="h-full w-full" />
       </div>
       <div
         className="absolute inset-x-0 top-[26%] h-[36%]"
         style={{ animation: `fade-in ${durationMs}ms var(--ease) reverse both` }}
       >
-        <WaveCanvas hz={target.hz} color={GHOST} invert drift={0} lineWidth={1.5} glow={8} level={0.92} className="h-full w-full" />
+        <WaveCanvas hz={target.hz} neutral color={GHOST} invert drift={0} lineWidth={1.5} glow={8} level={0.92} className="h-full w-full" />
       </div>
     </div>
   );
@@ -348,23 +363,38 @@ function Input({ pick, setPick, mode, disabled }: InputProps<SoundTarget, SoundP
     setDragging(false);
   };
 
-  // arrow keys: a semitone per press, an octave with shift, with a short blip of the new tone
+  /** Move by `semis` semitones and let the new tone sound briefly. */
+  const stepBy = (semis: number) => {
+    if (disabled || drag.current) return;
+    const hz = clamp(hzRef.current * Math.pow(2, semis / 12), lo, hi);
+    hzRef.current = hz;
+    setPick({ hz: tidyHz(hz) });
+    setTouched(true);
+    blipRef.current.play(hz, BLIP_MS);
+  };
+  const stepRef = useRef(stepBy);
+  useEffect(() => {
+    stepRef.current = stepBy;
+  });
+
+  // arrow keys: a semitone per press, an octave with shift
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (disabled || drag.current) return;
       if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
       if ((e.target as HTMLElement | null)?.tagName === "INPUT") return;
       e.preventDefault();
-      const semis = (e.key === "ArrowUp" ? 1 : -1) * (e.shiftKey ? 12 : 1);
-      const hz = clamp(hzRef.current * Math.pow(2, semis / 12), lo, hi);
-      hzRef.current = hz;
-      setPick({ hz: tidyHz(hz) });
-      setTouched(true);
-      blipRef.current.play(hz, BLIP_MS);
+      stepRef.current((e.key === "ArrowUp" ? 1 : -1) * (e.shiftKey ? 12 : 1));
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [disabled, lo, hi, setPick]);
+  }, []);
+
+  /** Hear the current pick without changing it. */
+  const listen = () => {
+    if (disabled || drag.current) return;
+    setTouched(true);
+    blipRef.current.play(hzRef.current, LISTEN_MS);
+  };
 
   // stop a held tone if the round ends mid-drag (e.g. the brutal input timer)
   useEffect(
@@ -398,18 +428,40 @@ function Input({ pick, setPick, mode, disabled }: InputProps<SoundTarget, SoundP
         className="pointer-events-none absolute top-[84px] left-6 max-w-[230px]"
         style={{ animation: "rise 520ms var(--ease) both", opacity: sounding ? 0.35 : 1, transition: "opacity 240ms var(--ease)" }}
       >
-        <p className="text-[15px] leading-snug ink-90">{touched ? "keep tuning." : "hold anywhere to play your tone."}</p>
-        <p className="mt-1 text-[12.5px] leading-snug ink-56">drag up for higher, down for lower. arrow keys work too.</p>
+        <p className="text-[15px] leading-snug ink-90">{touched ? "keep tuning by ear." : "hold anywhere to play your tone."}</p>
+        <p className="mt-1 text-[12.5px] leading-snug ink-56">
+          drag up for higher, down for lower. or use the buttons, or the arrow keys.
+        </p>
       </div>
 
+      {/* live, and the same shape at every pitch: it moves only while your tone sounds */}
       <WaveCanvas
         hz={pick.hz}
-        color={ACCENT}
-        level={sounding ? 1 : 0.3}
-        drift={sounding ? 1 : 0.25}
-        glow={sounding ? 16 : 6}
-        className="pointer-events-none absolute top-[32%] left-0 h-[30%] w-[calc(100%-72px)]"
+        neutral
+        color={INK}
+        level={sounding ? 1 : 0.04}
+        drift={sounding ? 1 : 0}
+        glow={sounding ? 12 : 0}
+        lineWidth={2}
+        className="pointer-events-none absolute top-[34%] left-0 h-[24%] w-[calc(100%-72px)]"
       />
+
+      <div className="absolute bottom-[132px] left-6 flex items-center gap-2" style={{ pointerEvents: disabled ? "none" : undefined }}>
+        <StepButton label="one semitone lower" onPress={() => stepBy(-1)}>
+          <Chevron down />
+        </StepButton>
+        <button
+          type="button"
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={listen}
+          className="pressable flex h-11 items-center gap-2 rounded-full bg-ink/10 px-4 text-[13.5px] hover:bg-ink/16"
+        >
+          <PlayGlyph /> play mine
+        </button>
+        <StepButton label="one semitone higher" onPress={() => stepBy(1)}>
+          <Chevron />
+        </StepButton>
+      </div>
 
       <PitchRuler hz={pick.hz} mode={mode} active={sounding} />
 
@@ -538,6 +590,29 @@ function WaveRow({
         className="h-[84px] w-full"
       />
     </div>
+  );
+}
+
+/** A round step button that doesn't start a drag on the stage behind it. */
+function StepButton({ label, onPress, children }: { label: string; onPress: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={onPress}
+      className="pressable flex h-11 w-11 items-center justify-center rounded-full bg-ink/10 hover:bg-ink/16"
+    >
+      {children}
+    </button>
+  );
+}
+
+function Chevron({ down }: { down?: boolean }) {
+  return (
+    <svg width={14} height={14} viewBox="0 0 14 14" fill="none" aria-hidden style={{ transform: down ? "rotate(180deg)" : undefined }}>
+      <path d="M3 9l4-4 4 4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   );
 }
 

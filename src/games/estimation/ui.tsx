@@ -38,6 +38,39 @@ export function EstimateReveal({ children, scoreSlot }: { children: ReactNode; s
   );
 }
 
+/** A key under a reveal: which mark is the answer and which is yours, with values. */
+export function Legend({ items, note }: {
+  items: { swatch: ReactNode; label: string; value: string }[];
+  note?: string;
+}) {
+  return (
+    <div className="mt-3">
+      <div className="flex flex-wrap gap-x-5 gap-y-1.5 text-[13px]">
+        {items.map((item) => (
+          <span key={item.label} className="inline-flex items-center gap-2">
+            {item.swatch}
+            <span className="ink-72">{item.label}</span> <span className="num">{item.value}</span>
+          </span>
+        ))}
+      </div>
+      {note ? <p className="num mt-1.5 text-[12px] ink-56">{note}</p> : null}
+    </div>
+  );
+}
+
+/** A short line sample for a legend: solid or dashed, in the mark's colour. */
+export function LineSwatch({ color, dashed, vertical }: { color: string; dashed?: boolean; vertical?: boolean }) {
+  return vertical ? (
+    <svg width="6" height="14" viewBox="0 0 6 14" aria-hidden>
+      <path d="M3 1v12" stroke={color} strokeWidth="2.4" strokeLinecap="round" strokeDasharray={dashed ? "2 2.5" : undefined} />
+    </svg>
+  ) : (
+    <svg width="20" height="6" viewBox="0 0 20 6" aria-hidden>
+      <path d="M1 3h18" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeDasharray={dashed ? "3 3" : undefined} />
+    </svg>
+  );
+}
+
 export function EstimateComparison({ originalLabel, original, pick, error }: {
   originalLabel: string;
   original: string;

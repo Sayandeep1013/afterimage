@@ -13,10 +13,10 @@ export function describeRod(position: number): string {
 export const rodLogic: GameLogic<RodTarget, number> = {
   id: "rod",
   name: "rod",
-  tagline: "given a percentage, mark that point on an unmarked rod.",
+  tagline: "given a percentage, cut an unmarked rod at that point.",
   intro: [
-    "given a percentage, place a mark that far along a rod.",
-    "measure from the left end. 0% starts the rod and 100% finishes it.",
+    "you get a percentage and a rod with no markings.",
+    "drag the cut along the rod until the lit part, from the left end, is that share of the whole.",
   ],
   accent: ROD_ACCENT,
   modes: ["easy", "hard", "brutal"],
@@ -26,6 +26,7 @@ export const rodLogic: GameLogic<RodTarget, number> = {
     brutal: "shorter rods and a wider range. 6 seconds to answer.",
   })[mode],
   stimulusLabel: null,
+  direct: true,
   stimulusMs: () => 650,
   inputTimerMs: (mode) => mode === "brutal" ? 6000 : null,
   targets(seed, mode, rounds) {

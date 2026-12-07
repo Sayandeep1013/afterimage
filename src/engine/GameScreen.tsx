@@ -111,7 +111,7 @@ export function GameScreen({
         </>
       ) : null}
 
-      {state.phase === "ghost" && target ? <ui.Ghost target={target} durationMs={GHOST_MS} /> : null}
+      {state.phase === "ghost" && target ? <ui.Ghost target={target} durationMs={GHOST_MS} mode={state.mode} /> : null}
 
       {state.phase === "input" && target ? (
         <>

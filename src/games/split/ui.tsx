@@ -41,7 +41,8 @@ function Input({ pick, setPick, disabled, mode }: InputProps<SplitPick, SplitPic
           {mode === "easy" ? <span aria-hidden className="num ink-72">{pick.percent}%</span> : null}
         </label>
         <div className="relative h-14 overflow-hidden rounded-full">
-          <Track percent={pick.percent} />
+          {/* yours is white, as in the reveal; the accent is reserved for the original */}
+          <Track percent={pick.percent} color="var(--color-ink)" />
           <input
             id="split-percent"
             className="split-slider absolute inset-0 h-full w-full cursor-ew-resize appearance-none bg-transparent focus-visible:-outline-offset-2"

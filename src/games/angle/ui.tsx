@@ -2,51 +2,108 @@
 
 import type { KeyboardEvent, PointerEvent } from "react";
 import { clamp } from "@/lib/rng";
-import { EstimateComparison, EstimateReveal, INK } from "../estimation/ui";
+import { EstimateReveal, INK, Legend, LineSwatch } from "../estimation/ui";
 import type { GameUI, GhostProps, InputProps, RevealProps, StimulusProps, TileProps } from "../types";
 import { ANGLE_ACCENT, FULL_SWEEP, sweepAt, type AngleTarget } from "./logic";
 
+/**
+ * Colours carry one meaning everywhere: the purple accent is the answer, white is yours.
+ * During input only your ray is on screen, so it is white there too.
+ */
+const YOURS = INK;
 const GHOST = "#C6FFA0";
 const CENTER = "absolute inset-0 grid place-items-center px-8";
 const SIZE = "w-full max-w-[min(280px,42dvh)]";
 
+/** A point at `degrees` anticlockwise from "right", in the 100×100 diagram (y points down). */
 function endpoint(degrees: number, radius: number): [number, number] {
   const radians = degrees * Math.PI / 180;
-  return [50 + Math.cos(radians) * radius, 50 + Math.sin(radians) * radius];
+  return [50 + Math.cos(radians) * radius, 50 - Math.sin(radians) * radius];
 }
 
-function Sweep({ base, degrees, color, dashed }: { base: number; degrees: number; color: string; dashed?: boolean }) {
+function Sweep({ base, degrees, color, dashed, label, labelRadius = 51 }: {
+  base: number;
+  degrees: number;
+  color: string;
+  dashed?: boolean;
+  /** a word written just past the ray's tip */
+  label?: string;
+  labelRadius?: number;
+}) {
   const [startX, startY] = endpoint(base, 29);
   const [sweepX, sweepY] = endpoint(base + degrees, 29);
   const [rayX, rayY] = endpoint(base + degrees, 43);
+  const [labelX, labelY] = endpoint(base + degrees, labelRadius);
   return (
     <>
       {degrees === FULL_SWEEP ? (
-        <circle cx="50" cy="50" r="29" fill={color} fillOpacity="0.2" />
+        <circle cx="50" cy="50" r="29" fill={color} fillOpacity="0.16" />
       ) : degrees > 0 ? (
+        // sweep-flag 0: anticlockwise on screen
         <path
-          d={`M50 50L${startX} ${startY}A29 29 0 ${degrees > 180 ? 1 : 0} 1 ${sweepX} ${sweepY}Z`}
-          fill={color} fillOpacity="0.2"
+          d={`M50 50L${startX} ${startY}A29 29 0 ${degrees > 180 ? 1 : 0} 0 ${sweepX} ${sweepY}Z`}
+          fill={color} fillOpacity="0.16"
         />
       ) : null}
       <line
         x1="50" y1="50" x2={rayX} y2={rayY} stroke={color}
-        strokeWidth={dashed ? "1.6" : "2.2"} strokeLinecap="round"
-        strokeDasharray={dashed ? "2 3" : undefined}
+        strokeWidth={dashed ? "1.8" : "2.2"} strokeLinecap="round"
+        strokeDasharray={dashed ? "2.4 2.6" : undefined}
       />
-      <circle cx={rayX} cy={rayY} r={dashed ? "1.5" : "2.7"} fill={color} />
+      <circle cx={rayX} cy={rayY} r="2.4" fill={color} />
+      {label ? (
+        <text
+          x={labelX} y={labelY} fill={color} fontSize="5.6" textAnchor="middle" dominantBaseline="middle"
+          style={{ fontFamily: "inherit" }}
+        >
+          {label}
+        </text>
+      ) : null}
     </>
   );
 }
 
-function Diagram({ base, pick, answer }: { base: number; pick?: number; answer?: number }) {
-  const [x, y] = endpoint(base, 44);
+/** A small arrowhead arc near the joint showing which way the angle turns. */
+function TurnHint({ base }: { base: number }) {
+  const [sx, sy] = endpoint(base + 12, 13);
+  const [ex, ey] = endpoint(base + 62, 13);
+  const [tipX, tipY] = endpoint(base + 72, 13);
+  const [inX, inY] = endpoint(base + 61, 10.4);
+  const [outX, outY] = endpoint(base + 61, 15.6);
   return (
-    <svg viewBox="0 0 100 100" className="block h-full w-full" aria-hidden>
+    <g opacity="0.45" aria-hidden>
+      <path d={`M${sx} ${sy}A13 13 0 0 0 ${ex} ${ey}`} fill="none" stroke={INK} strokeWidth="0.9" />
+      <path d={`M${inX} ${inY}L${tipX} ${tipY}L${outX} ${outY}Z`} fill={INK} />
+    </g>
+  );
+}
+
+function Diagram({ base, pick, answer, showHint, labelled }: {
+  base: number;
+  pick?: number;
+  answer?: number;
+  showHint?: boolean;
+  /** write "target" and "you" at the ray tips (the reveal; too small for a tile) */
+  labelled?: boolean;
+}) {
+  const [x, y] = endpoint(base, 44);
+  const revealing = answer !== undefined;
+  // rays a few degrees apart: move "you" further out so the words don't collide
+  const close = answer !== undefined && pick !== undefined && Math.abs(answer - pick) < 16;
+  return (
+    <svg viewBox="0 0 100 100" className="block h-full w-full overflow-visible" aria-hidden>
       <circle cx="50" cy="50" r="44" fill="none" stroke={INK} strokeOpacity="0.15" strokeWidth="0.65" />
-      {answer !== undefined ? <Sweep base={base} degrees={answer} color={ANGLE_ACCENT} /> : null}
-      <line x1="50" y1="50" x2={x} y2={y} stroke={INK} strokeWidth="1.5" strokeLinecap="round" />
-      {pick !== undefined ? <Sweep base={base} degrees={pick} color={answer === undefined ? ANGLE_ACCENT : INK} dashed={answer !== undefined} /> : null}
+      <line x1="50" y1="50" x2={x} y2={y} stroke={INK} strokeOpacity="0.55" strokeWidth="1.5" strokeLinecap="round" />
+      {showHint ? <TurnHint base={base} /> : null}
+      {answer !== undefined ? (
+        <Sweep base={base} degrees={answer} color={ANGLE_ACCENT} label={labelled ? "target" : undefined} />
+      ) : null}
+      {pick !== undefined ? (
+        <Sweep
+          base={base} degrees={pick} color={YOURS} dashed={revealing}
+          label={labelled ? "you" : undefined} labelRadius={close ? 60 : 51}
+        />
+      ) : null}
       <circle cx="50" cy="50" r="2.2" fill={INK} />
     </svg>
   );
@@ -54,13 +111,14 @@ function Diagram({ base, pick, answer }: { base: number; pick?: number; answer?:
 
 function Prompt({ degrees }: { degrees: number }) {
   return (
-    <p className="absolute inset-x-0 bottom-full mb-3 text-center">
+    <p className="absolute inset-x-0 bottom-full mb-4 text-center">
       <span className="display num text-[52px]" style={{ color: ANGLE_ACCENT }}>{degrees}°</span>
-      <span className="mt-1 block text-[13px] ink-56">clockwise from the fixed ray</span>
+      <span className="mt-1 block text-[13px] ink-56">anticlockwise from the fixed ray</span>
     </p>
   );
 }
 
+// Angle is a direct game: the engine skips these. They stay for the GameUI contract.
 function Stimulus({ target }: StimulusProps<AngleTarget>) {
   return (
     <div className={CENTER}>
@@ -106,18 +164,18 @@ function Input({ target, pick, setPick, disabled }: InputProps<AngleTarget, numb
   }
 
   return (
-    <div className={CENTER}>
+    <div className={CENTER} style={{ animation: "fade-in 220ms var(--ease) both" }}>
       <div className={`relative aspect-square ${SIZE}`}>
         <Prompt degrees={target.degrees} />
         <div
           role="slider"
           tabIndex={disabled ? -1 : 0}
           aria-disabled={disabled}
-          aria-label="clockwise angle"
+          aria-label="anticlockwise angle"
           aria-valuemin={0}
           aria-valuemax={FULL_SWEEP}
           aria-valuenow={pick}
-          aria-valuetext={`${pick} degrees clockwise`}
+          aria-valuetext={`${pick} degrees anticlockwise`}
           onKeyDown={key}
           onPointerDown={(event) => {
             if (disabled || !event.isPrimary || event.button !== 0) return;
@@ -129,9 +187,11 @@ function Input({ target, pick, setPick, disabled }: InputProps<AngleTarget, numb
           }}
           className="aspect-square touch-none cursor-crosshair rounded-full"
         >
-          <Diagram base={target.base} pick={pick} />
+          <Diagram base={target.base} pick={pick} showHint />
         </div>
-        <p className="absolute inset-x-0 top-full mt-3 text-center text-[13px] ink-72">drag the ray or use the arrow keys.</p>
+        <p className="absolute inset-x-0 top-full mt-3 text-center text-[13px] ink-72">
+          drag your white ray, or use the arrow keys.
+        </p>
       </div>
     </div>
   );
@@ -141,14 +201,15 @@ function Reveal({ target, pick, scoreSlot }: RevealProps<AngleTarget, number>) {
   const gap = Math.abs(target.degrees - pick);
   return (
     <EstimateReveal scoreSlot={scoreSlot}>
-      <div className="mx-auto aspect-square max-w-[min(235px,37dvh)]">
-        <Diagram base={target.base} pick={pick} answer={target.degrees} />
+      <div className="mx-auto aspect-square max-w-[min(225px,34dvh)]">
+        <Diagram base={target.base} pick={pick} answer={target.degrees} labelled />
       </div>
-      <EstimateComparison
-        originalLabel="target"
-        original={`${target.degrees}°`}
-        pick={`${pick}°`}
-        error={gap === 0 ? "exact sweep" : `${gap}° off`}
+      <Legend
+        items={[
+          { swatch: <LineSwatch color={ANGLE_ACCENT} />, label: "target", value: `${target.degrees}°` },
+          { swatch: <LineSwatch color={YOURS} dashed />, label: "yours", value: `${pick}°` },
+        ]}
+        note={gap === 0 ? "exact angle" : `${gap}° off`}
       />
     </EstimateReveal>
   );
@@ -162,7 +223,7 @@ function Glyph({ size = 24 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden>
       <path d="M12 12h9M12 12V3" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
-      <path d="M17.5 12A5.5 5.5 0 1 1 12 6.5" stroke="currentColor" strokeWidth="1.7" />
+      <path d="M17.5 12A5.5 5.5 0 0 0 12 6.5" stroke="currentColor" strokeWidth="1.7" />
       <circle cx="12" cy="12" r="1.9" fill="currentColor" />
     </svg>
   );

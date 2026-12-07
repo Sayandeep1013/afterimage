@@ -2,6 +2,7 @@
 /**
  * The round loop, shared by every game:
  * intro → loading → [countdown → stimulus → ghost → input → reveal] × 5 → results
+ * Direct games (logic.direct) skip countdown, stimulus and ghost: [input → reveal] × 5.
  *
  * Targets come from a server-issued seed so the server can regenerate and re-score.
  */
@@ -100,14 +101,13 @@ export function useRun(logic: AnyGameLogic, initial: { mode: Mode; kind: RunKind
           deviceId: getDeviceId(),
         });
         const targets = logic.targets(session.seed, session.mode, ROUNDS);
-        go("countdown", {
-          session,
-          mode: session.mode,
-          targets,
-          picks: [],
-          scores: [],
-          round: 0,
-        });
+        const fresh = { session, mode: session.mode, targets, picks: [], scores: [], round: 0 };
+        if (logic.direct) {
+          setPick(logic.initialPick(session.seed, 0, targets[0], session.mode));
+          go("input", fresh);
+        } else {
+          go("countdown", fresh);
+        }
       } catch (e) {
         const err =
           e instanceof ApiError
@@ -116,7 +116,7 @@ export function useRun(logic: AnyGameLogic, initial: { mode: Mode; kind: RunKind
         go("error", { error: err });
       }
     },
-    [go, logic],
+    [go, logic, setPick],
   );
 
   /** Lock in a pick for the current round. */
@@ -143,12 +143,19 @@ export function useRun(logic: AnyGameLogic, initial: { mode: Mode; kind: RunKind
     const s = stateRef.current;
     if (s.phase !== "reveal") return;
     sfx.tap();
-    if (s.round + 1 < ROUNDS) go("countdown", { round: s.round + 1 });
-    else {
+    if (s.round + 1 < ROUNDS) {
+      const round = s.round + 1;
+      if (logic.direct) {
+        setPick(logic.initialPick(s.session!.seed, round, s.targets[round], s.mode));
+        go("input", { round });
+      } else {
+        go("countdown", { round });
+      }
+    } else {
       sfx.final();
       go("results");
     }
-  }, [go]);
+  }, [go, logic, setPick]);
 
   const reset = useCallback(() => {
     go("intro", { targets: [], picks: [], scores: [], round: 0, submit: { status: "idle" }, error: undefined });

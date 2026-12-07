@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type PointerEvent } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type PointerEvent, type ReactNode } from "react";
 import { clamp } from "@/lib/rng";
 import type { GameUI, GhostProps, InputProps, RevealProps, StimulusProps, TileProps } from "../types";
 import {
@@ -16,13 +16,12 @@ const ACCENT = timeLogic.accent; // #8A7CFF, hue ≈ 246°
 /** The afterimage of the accent: its complement (hue ≈ 66°), a pale chartreuse. */
 const GHOST = "#E4F26C";
 const INK = "#F4F3EF";
+/** yours is white, in every game */
+const YOURS = INK;
 
 /** Holds shorter than this are taps, not answers: they reset instead of submitting. */
 const MIN_HOLD_MS = 80;
 
-/** Ring geometry, in a 100×100 viewBox. */
-const R = 44;
-const STROKE = 3;
 
 const REDUCED_QUERY = "(prefers-reduced-motion: reduce)";
 function subscribeReduced(cb: () => void) {
@@ -38,92 +37,53 @@ function useReducedMotion(): boolean {
   );
 }
 
-/* ───────── stimulus: a ring sweeps itself closed over exactly the target duration ───────── */
-function Stimulus({ target }: StimulusProps<TimeTarget>) {
-  const arcRef = useRef<SVGCircleElement>(null);
-  const headRef = useRef<HTMLDivElement>(null);
-  const growRef = useRef<HTMLDivElement>(null);
-  const reduced = useReducedMotion();
+/**
+ * The whole game is one lamp. It stays lit for the target duration while you watch;
+ * then you hold to keep it lit for as long. The accent is the original, white is yours.
+ */
+const LAMP = "relative aspect-square w-[min(220px,56vw)] rounded-full";
 
-  // Layout effect: the sweep starts before the first paint, i.e. the instant the ring appears.
-  // This is the stimulus itself, so it runs under reduced motion too.
-  useLayoutEffect(() => {
-    const opts: KeyframeAnimationOptions = { duration: target.ms, easing: "linear", fill: "forwards" };
-    const sweep = arcRef.current?.animate([{ strokeDashoffset: 100 }, { strokeDashoffset: 0 }], opts);
-    const head = headRef.current?.animate([{ transform: "rotate(0deg)" }, { transform: "rotate(360deg)" }], opts);
-    return () => {
-      sweep?.cancel();
-      head?.cancel();
-    };
-  }, [target.ms]);
-
-  // decorative: the ring breathes outward as it closes
-  useLayoutEffect(() => {
-    if (reduced) return;
-    const grow = growRef.current?.animate([{ transform: "scale(0.86)" }, { transform: "scale(1)" }], {
-      duration: target.ms,
-      easing: "cubic-bezier(0.2, 0.9, 0.25, 1)",
-      fill: "forwards",
-    });
-    return () => grow?.cancel();
-  }, [target.ms, reduced]);
-
+function Lamp({ on, color, children }: { on: boolean; color: string; children?: ReactNode }) {
   return (
-    <div className="absolute inset-0 flex items-center justify-center bg-black">
-      <div ref={growRef} className="relative aspect-square w-[min(300px,72vw)]">
-        <svg viewBox="0 0 100 100" className="absolute inset-0 h-full w-full overflow-visible" aria-hidden>
-          <circle cx="50" cy="50" r={R} fill="none" stroke={INK} strokeOpacity={0.08} strokeWidth={STROKE} />
-          <circle
-            ref={arcRef}
-            cx="50"
-            cy="50"
-            r={R}
-            fill="none"
-            stroke={ACCENT}
-            strokeWidth={STROKE}
-            strokeLinecap="round"
-            pathLength={100}
-            strokeDasharray="100 100"
-            strokeDashoffset={100}
-            transform="rotate(-90 50 50)"
-            style={{ filter: `drop-shadow(0 0 6px ${ACCENT})` }}
-          />
-        </svg>
-        {/* the leading edge of the sweep */}
-        <div ref={headRef} className="absolute inset-0">
-          <span
-            className="absolute left-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full"
-            style={{ top: `${50 - R}%`, background: ACCENT, boxShadow: `0 0 14px 2px ${ACCENT}` }}
-          />
-        </div>
-      </div>
-      <p className="absolute bottom-9 left-6 text-[12.5px] ink-56">watch.</p>
+    <div
+      className={LAMP}
+      style={{
+        background: on ? color : "transparent",
+        border: `2px solid ${on ? color : "rgb(244 243 239 / 0.16)"}`,
+        boxShadow: on ? `0 0 60px 6px ${color}66, inset 0 0 30px ${color}` : "none",
+        transition: "background 60ms linear, box-shadow 60ms linear",
+      }}
+    >
+      {children}
     </div>
   );
 }
 
-/* ───────── ghost: the closed ring lingers in the complementary hue, then fades ───────── */
+/* ───────── stimulus: the lamp is lit for exactly the target duration ───────── */
+function Stimulus(_props: StimulusProps<TimeTarget>) {
+  return (
+    <div className="absolute inset-0 flex flex-col items-center justify-center gap-8 bg-black">
+      <p className="text-[15px] ink-72">the light is on.</p>
+      <Lamp on color={ACCENT} />
+      <p className="text-[13px] ink-56">feel how long it stays on.</p>
+    </div>
+  );
+}
+
+/* ───────── ghost: the lamp goes out, leaving its afterimage ───────── */
 function Ghost({ durationMs }: GhostProps<TimeTarget>) {
   return (
-    <div className="absolute inset-0 flex items-center justify-center bg-black">
-      <div className="relative aspect-square w-[min(300px,72vw)]">
-        <svg
-          viewBox="0 0 100 100"
-          className="anim-ghost absolute inset-0 h-full w-full overflow-visible"
-          style={{ animationDuration: `${durationMs}ms` }}
+    <div className="absolute inset-0 flex flex-col items-center justify-center gap-8 bg-black">
+      <p className="text-[15px] ink-72">off.</p>
+      <div className="relative">
+        <Lamp on={false} color={ACCENT} />
+        <div
+          className="anim-ghost absolute inset-0 rounded-full"
+          style={{ background: GHOST, opacity: 0.5, animationDuration: `${durationMs}ms` }}
           aria-hidden
-        >
-          <circle cx="50" cy="50" r={R} fill="none" stroke={GHOST} strokeWidth={9} />
-        </svg>
-        <svg
-          viewBox="0 0 100 100"
-          className="absolute inset-0 h-full w-full overflow-visible"
-          style={{ animation: `fade-in ${durationMs}ms var(--ease) reverse both` }}
-          aria-hidden
-        >
-          <circle cx="50" cy="50" r={R} fill="none" stroke={GHOST} strokeOpacity={0.9} strokeWidth={1.5} />
-        </svg>
+        />
       </div>
+      <p className="text-[13px] opacity-0">.</p>
     </div>
   );
 }
@@ -131,12 +91,6 @@ function Ghost({ durationMs }: GhostProps<TimeTarget>) {
 /* ───────── input: hold anywhere; the ring grows while you hold; release submits ───────── */
 
 type Hold = { src: "pointer" | "key"; id: number; t0: number };
-
-/** ring scale for a hold of `elapsed` ms: a fixed, target-independent rate that fills the ring at the cap */
-function holdScale(elapsed: number, capMs: number): number {
-  const p = clamp(elapsed / capMs, 0, 1);
-  return 0.14 + (0.86 * (1 - Math.exp(-3 * p))) / (1 - Math.exp(-3));
-}
 
 function Input({ submit, mode, disabled }: InputProps<TimeTarget, TimePick>) {
   const cap = holdCapMs(mode);
@@ -148,14 +102,12 @@ function Input({ submit, mode, disabled }: InputProps<TimeTarget, TimePick>) {
   const done = useRef(false);
   const raf = useRef(0);
   const capTimer = useRef(0);
-  const ringRef = useRef<HTMLDivElement>(null);
   const readoutRef = useRef<HTMLSpanElement>(null);
 
   // handlers live in a ref so window listeners and timers always see the latest props
   const api = useRef({ begin: (_src: Hold["src"], _id: number) => {}, finish: () => {}, abort: () => {} });
 
   const paint = (elapsed: number) => {
-    if (ringRef.current) ringRef.current.style.transform = `scale(${holdScale(elapsed, cap)})`;
     if (readoutRef.current) readoutRef.current.textContent = (elapsed / 1000).toFixed(2);
   };
 
@@ -261,208 +213,96 @@ function Input({ submit, mode, disabled }: InputProps<TimeTarget, TimePick>) {
   return (
     <div
       role="button"
-      aria-label="press and hold, release to answer"
+      aria-label="press and hold to keep the light on, release to answer"
       onPointerDown={onPointerDown}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerCancel}
       onContextMenu={(e) => e.preventDefault()}
-      className="no-touch-scroll absolute inset-0 flex items-center justify-center bg-black"
+      className="no-touch-scroll absolute inset-0 flex flex-col items-center justify-center gap-8 bg-black"
       style={{ pointerEvents: disabled ? "none" : undefined, WebkitTouchCallout: "none" }}
     >
-      <div className="pointer-events-none relative aspect-square w-[min(300px,72vw)]" style={{ animation: "tile-in 480ms var(--ease) both" }}>
-        {/* the outer bound: where a hold would auto-submit */}
-        <svg viewBox="0 0 100 100" className="absolute inset-0 h-full w-full overflow-visible" aria-hidden>
-          <circle cx="50" cy="50" r={R} fill="none" stroke={INK} strokeOpacity={0.08} strokeWidth={1} strokeDasharray="0.6 2.2" />
-        </svg>
-        <div
-          ref={ringRef}
-          className="absolute inset-0"
-          style={{ transform: `scale(${holdScale(0, cap)})`, willChange: holding ? "transform" : undefined }}
-        >
-          <svg viewBox="0 0 100 100" className="absolute inset-0 h-full w-full overflow-visible" aria-hidden>
-            <circle
-              cx="50"
-              cy="50"
-              r={R}
-              fill={ACCENT}
-              fillOpacity={holding ? 0.1 : 0.04}
-              stroke={ACCENT}
-              strokeWidth={holding ? STROKE : 2}
-              style={{
-                filter: holding ? `drop-shadow(0 0 8px ${ACCENT})` : undefined,
-                transition: "fill-opacity 240ms var(--ease)",
-              }}
-              vectorEffect="non-scaling-stroke"
-            />
-          </svg>
-        </div>
-        {/* idle: a slow pulse invites the press (decorative; reduced motion stills it) */}
-        {!holding ? (
-          <div className="absolute inset-0 flex items-center justify-center">
-            <span className="h-3 w-3 rounded-full" style={{ background: ACCENT, animation: "breathe 1.6s var(--ease) infinite" }} />
-          </div>
-        ) : null}
-        {showNumbers ? (
-          <div
-            className="absolute inset-0 flex items-center justify-center"
-            style={{ opacity: holding ? 1 : 0, transition: "opacity 160ms var(--ease)" }}
-          >
-            <span className="num display text-[56px]">
-              <span ref={readoutRef}>0.00</span>
-              <span className="ml-1 text-[20px] ink-56">s</span>
-            </span>
-          </div>
-        ) : null}
+      <p className="pointer-events-none text-[15px] ink-72">{holding ? "on. let go when it feels the same." : "your turn."}</p>
+      <div className="pointer-events-none" style={{ animation: "tile-in 480ms var(--ease) both" }}>
+        <Lamp on={holding} color={YOURS}>
+          {showNumbers ? (
+            <div
+              className="absolute inset-0 flex items-center justify-center text-black"
+              style={{ opacity: holding ? 1 : 0, transition: "opacity 120ms var(--ease)" }}
+            >
+              <span className="num display text-[52px]">
+                <span ref={readoutRef}>0.00</span>
+                <span className="ml-1 text-[18px] opacity-60">s</span>
+              </span>
+            </div>
+          ) : null}
+        </Lamp>
       </div>
-
-      <div
-        className="pointer-events-none absolute right-6 bottom-9 left-6"
-        style={{ opacity: holding ? 0 : 1, transition: "opacity 240ms var(--ease)" }}
-      >
-        <p className="text-[15px] leading-snug ink-90">{note ?? "press and hold anywhere."}</p>
-        <p className="mt-1 text-[12.5px] leading-snug ink-56">let go when it feels the same. space works too.</p>
+      <div className="pointer-events-none px-6 text-center" style={{ opacity: holding ? 0 : 1, transition: "opacity 200ms var(--ease)" }}>
+        <p className="text-[15px] leading-snug ink-90">{note ?? "press and hold anywhere to turn the light on."}</p>
+        <p className="mt-1 text-[12.5px] leading-snug ink-56">let go when it has been on as long as before. space works too.</p>
       </div>
     </div>
   );
 }
 
-/* ───────── reveal: original as the outer ring, yours as the inner arc ───────── */
+/* ───────── reveal: both durations on one timeline, replayed side by side ───────── */
 
-/** dash lengths (pathLength 100) for a ratio: the first lap, and any overflow lap */
-function laps(ratio: number): { first: number; over: number } {
-  const r = Math.max(0, ratio);
-  return { first: Math.min(1, r) * 100, over: clamp(r - 1, 0, 1) * 100 };
+/** Both bars replay at the same speed-up, so the longer one visibly keeps going. */
+const REPLAY_MS = 1400;
+
+function Bar({ label, ms, scaleMs, color, delayMs }: { label: string; ms: number; scaleMs: number; color: string; delayMs: number }) {
+  const reduced = useReducedMotion();
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (reduced) return;
+    const a = ref.current?.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], {
+      duration: Math.max(1, (ms / scaleMs) * REPLAY_MS),
+      delay: delayMs,
+      easing: "linear",
+      fill: "backwards",
+    });
+    return () => a?.cancel();
+  }, [reduced, ms, scaleMs, delayMs]);
+  return (
+    <div>
+      <div className="flex items-baseline justify-between text-[13px]">
+        <span style={{ color }}>{label}</span>
+        <span className="num">{describeMs(ms)}</span>
+      </div>
+      <div className="mt-1.5 h-4 overflow-hidden rounded-full bg-ink/8">
+        <div ref={ref} className="h-full origin-left rounded-full" style={{ width: `${(ms / scaleMs) * 100}%`, background: color }} />
+      </div>
+    </div>
+  );
 }
 
 function Reveal({ target, pick, scoreSlot }: RevealProps<TimeTarget, TimePick>) {
-  const reduced = useReducedMotion();
-  const firstRef = useRef<SVGCircleElement>(null);
-  const overRef = useRef<SVGCircleElement>(null);
+  const scaleMs = Math.max(target.ms, pick.ms) * 1.06;
   const ratio = target.ms > 0 ? pick.ms / target.ms : 0;
-  const { first, over } = laps(ratio);
-
-  useEffect(() => {
-    if (reduced) return;
-    const ease = "cubic-bezier(0.2, 0.9, 0.25, 1)";
-    const a = firstRef.current?.animate([{ strokeDashoffset: 100 }, { strokeDashoffset: 100 - first }], {
-      duration: 900,
-      delay: 200,
-      easing: ease,
-      fill: "backwards",
-    });
-    const b = overRef.current?.animate([{ strokeDashoffset: 100 }, { strokeDashoffset: 100 - over }], {
-      duration: 600,
-      delay: 1100,
-      easing: ease,
-      fill: "backwards",
-    });
-    return () => {
-      a?.cancel();
-      b?.cancel();
-    };
-  }, [reduced, first, over]);
-
-  const inner = 33;
   return (
     <div className="absolute inset-0 bg-black text-ink">
-      <div className="absolute top-[11%] left-1/2 -translate-x-1/2">
-        <div className="relative aspect-square w-[min(260px,62vw)]" style={{ animation: "tile-in 600ms var(--ease) both" }}>
-          <svg viewBox="0 0 100 100" className="absolute inset-0 h-full w-full overflow-visible" aria-hidden>
-            {/* start/stop line */}
-            <line x1="50" y1="0" x2="50" y2="22" stroke={INK} strokeOpacity={0.2} strokeWidth={1} />
-            {/* original: always one full lap */}
-            <circle cx="50" cy="50" r={R} fill="none" stroke={ACCENT} strokeWidth={STROKE} style={{ filter: `drop-shadow(0 0 5px ${ACCENT})` }} />
-            {/* yours: track, first lap, overflow lap */}
-            <circle cx="50" cy="50" r={inner} fill="none" stroke={INK} strokeOpacity={0.08} strokeWidth={STROKE} />
-            <circle
-              ref={firstRef}
-              cx="50"
-              cy="50"
-              r={inner}
-              fill="none"
-              stroke={INK}
-              strokeOpacity={over > 0 ? 0.45 : 1}
-              strokeWidth={STROKE}
-              strokeLinecap="round"
-              pathLength={100}
-              strokeDasharray="100 100"
-              strokeDashoffset={100 - first}
-              transform="rotate(-90 50 50)"
-            />
-            {over > 0 ? (
-              <circle
-                ref={overRef}
-                cx="50"
-                cy="50"
-                r={inner}
-                fill="none"
-                stroke={INK}
-                strokeWidth={STROKE}
-                strokeLinecap="round"
-                pathLength={100}
-                strokeDasharray="100 100"
-                strokeDashoffset={100 - over}
-                transform="rotate(-90 50 50)"
-              />
-            ) : null}
-          </svg>
-          <div className="absolute inset-0 flex flex-col items-center justify-center text-center text-[12px] leading-tight">
-            <span style={{ opacity: 0.6 }}>{ratio > 1 ? "held long" : ratio < 1 ? "let go early" : "on the line"}</span>
-            <span className="num mt-0.5">{describeDelta(target.ms, pick.ms)}</span>
-          </div>
-        </div>
+      <div className="absolute inset-x-6 top-[13%] flex flex-col gap-4" style={{ animation: "tile-in 500ms var(--ease) both" }}>
+        <p className="text-[12px] ink-56">how long each light stayed on</p>
+        <Bar label="original" ms={target.ms} scaleMs={scaleMs} color={ACCENT} delayMs={250} />
+        <Bar label="yours" ms={pick.ms} scaleMs={scaleMs} color={YOURS} delayMs={250} />
+        <p className="num text-[12.5px] ink-72">
+          {describeDelta(target.ms, pick.ms)}
+          <span className="ink-56"> · {ratio > 1 ? "you held too long" : ratio < 1 ? "you let go early" : "on the dot"}</span>
+        </p>
       </div>
       <div className="absolute right-6 bottom-[96px] left-6">{scoreSlot}</div>
-      <p className="absolute right-24 bottom-9 left-6 text-[12px] leading-tight">
-        <span style={{ opacity: 0.6 }}>original</span> <span className="num">{describeMs(target.ms)}</span>
-        <span style={{ opacity: 0.36 }}> · </span>
-        <span style={{ opacity: 0.6 }}>yours</span> <span className="num">{describeMs(pick.ms)}</span>
-        <span style={{ opacity: 0.36 }}> · </span>
-        <span className="num">{describeDelta(target.ms, pick.ms)}</span>
-      </p>
     </div>
   );
 }
 
-/* ───────── tile: the two rings, small ───────── */
+/* ───────── tile: the two durations as bars ───────── */
 function Tile({ target, pick }: TileProps<TimeTarget, TimePick>) {
-  const { first, over } = laps(pick && target.ms > 0 ? pick.ms / target.ms : 0);
+  const scale = Math.max(target.ms, pick?.ms ?? 0) * 1.05;
+  const w = (ms: number) => (40 * ms) / scale;
   return (
     <svg viewBox="0 0 56 56" className="block h-full w-full" style={{ background: "#000" }} aria-hidden>
-      <circle cx="28" cy="28" r="20" fill="none" stroke={ACCENT} strokeWidth={2.4} />
-      <circle cx="28" cy="28" r="13" fill="none" stroke={INK} strokeOpacity={0.1} strokeWidth={2.4} />
-      {pick ? (
-        <>
-          <circle
-            cx="28"
-            cy="28"
-            r="13"
-            fill="none"
-            stroke={INK}
-            strokeOpacity={over > 0 ? 0.45 : 0.9}
-            strokeWidth={2.4}
-            strokeLinecap="round"
-            pathLength={100}
-            strokeDasharray={`${first} 100`}
-            transform="rotate(-90 28 28)"
-          />
-          {over > 0 ? (
-            <circle
-              cx="28"
-              cy="28"
-              r="13"
-              fill="none"
-              stroke={INK}
-              strokeOpacity={0.9}
-              strokeWidth={2.4}
-              strokeLinecap="round"
-              pathLength={100}
-              strokeDasharray={`${over} 100`}
-              transform="rotate(-90 28 28)"
-            />
-          ) : null}
-        </>
-      ) : null}
+      <rect x="8" y="19" width={w(target.ms)} height="6" rx="3" fill={ACCENT} />
+      {pick ? <rect x="8" y="31" width={w(pick.ms)} height="6" rx="3" fill={YOURS} fillOpacity="0.9" /> : null}
     </svg>
   );
 }

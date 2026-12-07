@@ -126,7 +126,15 @@ function Reveal({ target, pick, scoreSlot }: RevealProps<TracePath, TracePath>) 
           <AnswerGrid path={target} label="original" />
           <AnswerGrid path={pick} target={target} label="yours" />
         </div>
-        <p className="num mt-3 text-[12px] ink-72">{correctSteps(target, pick)} / {target.length} steps in the right place</p>
+        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[12px] ink-72">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: TRACE_ACCENT }} /> right cell, right step
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-[3px] bg-ink" /> wrong step
+          </span>
+        </div>
+        <p className="num mt-1.5 text-[12px] ink-56">{correctSteps(target, pick)} / {target.length} steps in the right place</p>
       </div>
       <div>{scoreSlot}</div>
     </div>

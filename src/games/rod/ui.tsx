@@ -1,44 +1,87 @@
 "use client";
 
-import { positionPercent } from "../estimation/score";
-import { EstimateComparison, EstimateReveal, INK, PositionInput } from "../estimation/ui";
+import { useRef, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { clamp } from "@/lib/rng";
+import { MAX_POSITION, positionPercent } from "../estimation/score";
+import { EstimateReveal, INK, Legend, LineSwatch } from "../estimation/ui";
 import type { GameUI, GhostProps, InputProps, RevealProps, StimulusProps, TileProps } from "../types";
 import { describeRod, ROD_ACCENT, type RodTarget } from "./logic";
 
+/** The accent is the answer, white is yours, here and in every other game. */
+const YOURS = INK;
 const GHOST = "#F17680";
 const CENTER = "absolute inset-0 grid place-items-center px-8";
 
-function Rod({ pick, answer }: { pick?: number; answer?: number }) {
+/** CSS left for a position 0…1000 along the rod. */
+const at = (position: number) => describeRod(position);
+
+/** A cut: an "I" standing on the rod, with an optional word above or below it. */
+function Cut({ position, color, label, below, dashed }: {
+  position: number;
+  color: string;
+  label?: string;
+  below?: boolean;
+  dashed?: boolean;
+}) {
   return (
-    <div className="relative h-14" aria-hidden>
-      <div className="absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-ink/36" />
-      <div className="absolute top-1/2 left-0 h-4 w-px -translate-y-1/2 bg-ink/72" />
-      <div className="absolute top-1/2 right-0 h-4 w-px -translate-y-1/2 bg-ink/72" />
-      {answer !== undefined ? (
-        <div
-          className="absolute top-1/2 h-7 w-0.5 -translate-x-1/2 -translate-y-1/2 rounded-full"
-          style={{ left: describeRod(answer), background: ROD_ACCENT }}
-        />
-      ) : null}
-      {pick !== undefined ? (
+    <div className="pointer-events-none absolute inset-y-0 -translate-x-1/2" style={{ left: at(position) }}>
+      <div className="absolute top-1/2 left-1/2 flex h-10 -translate-x-1/2 -translate-y-1/2 flex-col items-center">
+        <span className="h-[3px] w-3 rounded-full" style={{ background: color }} />
         <span
-          className="absolute top-1/2 mt-2 h-2 w-2 -translate-x-1/2 rotate-45 rounded-[1px]"
-          style={{ left: describeRod(pick), background: answer === undefined ? ROD_ACCENT : INK }}
+          className="w-[3px] flex-1"
+          style={{
+            background: dashed ? `repeating-linear-gradient(${color} 0 4px, transparent 4px 7px)` : color,
+          }}
         />
+        <span className="h-[3px] w-3 rounded-full" style={{ background: color }} />
+      </div>
+      {label ? (
+        <span
+          className={`num absolute left-1/2 -translate-x-1/2 whitespace-nowrap text-[12px] ${below ? "top-[calc(50%+26px)]" : "bottom-[calc(50%+26px)]"}`}
+          style={{ color }}
+        >
+          {label}
+        </span>
       ) : null}
+    </div>
+  );
+}
+
+/** The bar, the lit share from the left end up to `fill`, and the 0% / 100% end labels. */
+function Rod({ fill, fillColor = YOURS, children, ends = true }: {
+  fill?: number;
+  fillColor?: string;
+  children?: ReactNode;
+  ends?: boolean;
+}) {
+  return (
+    <div className="relative h-16">
+      <div className="absolute inset-x-0 top-1/2 h-3 -translate-y-1/2 overflow-hidden rounded-full bg-ink/14">
+        {fill !== undefined ? (
+          <div className="h-full" style={{ width: at(fill), background: fillColor, opacity: 0.85 }} />
+        ) : null}
+      </div>
+      {ends ? (
+        <>
+          <span className="num absolute top-[calc(50%+16px)] left-0 -translate-x-1/2 text-[11px] ink-36">0%</span>
+          <span className="num absolute top-[calc(50%+16px)] right-0 translate-x-1/2 text-[11px] ink-36">100%</span>
+        </>
+      ) : null}
+      {children}
     </div>
   );
 }
 
 function Prompt({ target }: { target: RodTarget }) {
   return (
-    <p className="absolute inset-x-0 bottom-full mb-5 text-center">
+    <p className="absolute inset-x-0 bottom-full mb-6 text-center">
       <span className="display num text-[54px]" style={{ color: ROD_ACCENT }}>{describeRod(target.position)}</span>
-      <span className="mt-1 block text-[13px] ink-56">from the left end</span>
+      <span className="mt-1 block text-[13px] ink-56">of the rod, from the left end</span>
     </p>
   );
 }
 
+// Rod is a direct game: the engine skips these. They stay for the GameUI contract.
 function Stimulus({ target }: StimulusProps<RodTarget>) {
   return (
     <div className={CENTER}>
@@ -55,7 +98,7 @@ function Ghost({ target, durationMs }: GhostProps<RodTarget>) {
     <div className={CENTER} aria-hidden>
       <div className="w-full max-w-[330px]">
         <div
-          className="anim-ghost mx-auto h-2 rounded-full"
+          className="anim-ghost mx-auto h-3 rounded-full"
           style={{ width: `${target.width}%`, background: GHOST, animationDuration: `${durationMs}ms` }}
         />
       </div>
@@ -64,15 +107,67 @@ function Ghost({ target, durationMs }: GhostProps<RodTarget>) {
 }
 
 function Input({ target, pick, setPick, disabled }: InputProps<RodTarget, number>) {
+  const track = useRef<HTMLDivElement>(null);
+
+  function place(clientX: number) {
+    const rect = track.current?.getBoundingClientRect();
+    if (!rect || rect.width === 0) return;
+    setPick(Math.round(clamp((clientX - rect.left) / rect.width, 0, 1) * MAX_POSITION));
+  }
+
+  function onPointer(event: PointerEvent<HTMLDivElement>, starting: boolean) {
+    if (disabled) return;
+    if (starting) {
+      if (!event.isPrimary || event.button !== 0) return;
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } else if (!event.currentTarget.hasPointerCapture(event.pointerId)) {
+      return;
+    }
+    place(event.clientX);
+  }
+
+  function key(event: KeyboardEvent<HTMLDivElement>) {
+    // a tenth of a point per press, one point with shift
+    const step = event.shiftKey ? 10 : 1;
+    const byKey: Record<string, number> = {
+      ArrowRight: pick + step, ArrowUp: pick + step,
+      ArrowLeft: pick - step, ArrowDown: pick - step,
+      Home: 0, End: MAX_POSITION,
+    };
+    const next = byKey[event.key];
+    if (disabled || typeof next !== "number") return;
+    event.preventDefault();
+    setPick(clamp(next, 0, MAX_POSITION));
+  }
+
   return (
-    <div className={CENTER}>
+    <div className={CENTER} style={{ animation: "fade-in 220ms var(--ease) both" }}>
       <div className="relative w-full max-w-[330px]">
         <Prompt target={target} />
-        <div className="relative mx-auto" style={{ width: `${target.width}%` }}>
-          <Rod pick={pick} />
-          <PositionInput label="mark on the rod" value={pick} onChange={setPick} disabled={disabled} className="inset-0 h-full w-full" />
+        <div className="mx-auto" style={{ width: `${target.width}%` }}>
+          <div
+            ref={track}
+            role="slider"
+            tabIndex={disabled ? -1 : 0}
+            aria-disabled={disabled}
+            aria-label="cut on the rod"
+            aria-valuemin={0}
+            aria-valuemax={MAX_POSITION}
+            aria-valuenow={pick}
+            aria-valuetext="cut placed"
+            onKeyDown={key}
+            onPointerDown={(event) => onPointer(event, true)}
+            onPointerMove={(event) => onPointer(event, false)}
+            className="relative cursor-ew-resize touch-none rounded-lg focus-visible:outline-offset-8"
+          >
+            <Rod fill={pick}>
+              <Cut position={pick} color={YOURS} />
+            </Rod>
+          </div>
         </div>
-        <p className="absolute inset-x-0 top-full mt-3 text-center text-[13px] ink-72">tap or drag to place the mark.</p>
+        <p className="absolute inset-x-0 top-full mt-5 text-center text-[13px] ink-72">
+          drag the cut along the rod, or use the arrow keys.
+        </p>
       </div>
     </div>
   );
@@ -82,23 +177,31 @@ function Reveal({ target, pick, scoreSlot }: RevealProps<RodTarget, number>) {
   const gap = positionPercent(Math.abs(target.position - pick));
   return (
     <EstimateReveal scoreSlot={scoreSlot}>
-      <div className="mx-auto" style={{ width: `${target.width}%` }}><Rod pick={pick} answer={target.position} /></div>
-      <EstimateComparison
-        originalLabel="target"
-        original={describeRod(target.position)}
-        pick={describeRod(pick)}
-        error={gap === 0 ? "exact placement" : `${gap} percentage ${gap === 1 ? "point" : "points"} off`}
+      <div className="mx-auto pt-6 pb-4" style={{ width: `${target.width}%` }}>
+        <Rod fill={target.position} fillColor={ROD_ACCENT} ends={false}>
+          <Cut position={target.position} color={ROD_ACCENT} label="target" />
+          <Cut position={pick} color={YOURS} label="you" below dashed />
+        </Rod>
+      </div>
+      <Legend
+        items={[
+          { swatch: <LineSwatch color={ROD_ACCENT} vertical />, label: "target", value: describeRod(target.position) },
+          { swatch: <LineSwatch color={YOURS} vertical dashed />, label: "yours", value: describeRod(pick) },
+        ]}
+        note={gap === 0 ? "exact cut" : `${gap} percentage ${gap === 1 ? "point" : "points"} off`}
       />
     </EstimateReveal>
   );
 }
 
 function Tile({ target, pick }: TileProps<RodTarget, number>) {
+  const x = (position: number) => 6 + 0.044 * position;
   return (
     <svg className="block h-full w-full" viewBox="0 0 56 56" aria-hidden>
-      <path d="M6 28h44" stroke={INK} strokeOpacity="0.4" strokeWidth="2" strokeLinecap="round" />
-      <path d={`M${6 + 0.044 * target.position} 19v12`} stroke={ROD_ACCENT} strokeWidth="2" strokeLinecap="round" />
-      <circle cx={6 + 0.044 * pick} cy="34" r="2.3" fill={INK} />
+      <path d="M6 28h44" stroke={INK} strokeOpacity="0.25" strokeWidth="3" strokeLinecap="round" />
+      <path d={`M6 28H${x(target.position)}`} stroke={ROD_ACCENT} strokeOpacity="0.8" strokeWidth="3" strokeLinecap="round" />
+      <path d={`M${x(target.position)} 19v18`} stroke={ROD_ACCENT} strokeWidth="2" strokeLinecap="round" />
+      <path d={`M${x(pick)} 21v14`} stroke={YOURS} strokeWidth="1.6" strokeLinecap="round" strokeDasharray="2 1.6" />
     </svg>
   );
 }
@@ -106,7 +209,9 @@ function Tile({ target, pick }: TileProps<RodTarget, number>) {
 function Glyph({ size = 24 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden>
-      <path d="M3 12h18M3 9v6m18-6v6m-13-8v10" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+      <path d="M3 12h18" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeOpacity="0.5" />
+      <path d="M3 12h11" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+      <path d="M14 6v12M12 6h4M12 18h4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
     </svg>
   );
 }

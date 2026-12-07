@@ -3,7 +3,7 @@ import type { GameLogic, Mode } from "../types";
 import { TIME_LINES } from "./copy";
 
 /**
- * time: watch a ring run for a while, then hold anywhere for the same length.
+ * time: a light stays on for a while; hold to keep it on for the same length.
  *
  * Scoring uses the log of the ratio between your hold and the original, so
  * holding twice as long costs the same as holding half as long, and a 100 ms
@@ -57,16 +57,16 @@ export function describeDelta(targetMs: number, pickMs: number): string {
 export const timeLogic: GameLogic<TimeTarget, TimePick> = {
   id: "time",
   name: "time",
-  tagline: "watch a moment pass. hold for exactly as long.",
+  tagline: "a light stays on for a while. keep it on for exactly as long.",
   intro: [
     "your sense of a second stretches when you're bored and shrinks when you're busy. let's measure it.",
-    "five intervals. a ring runs for a while, then stops. hold anywhere for the same length, and let go.",
+    "a light turns on, stays on for a while, then goes off. then it's yours: press and hold to turn it on, and let go when it has been on just as long.",
   ],
   accent: "#8A7CFF",
   modes: ["easy", "hard", "brutal"],
   modeHint: (mode) =>
     ({
-      easy: "1 to 3.5 seconds. a live readout while you hold.",
+      easy: "1 to 3.5 seconds. a seconds counter while you hold.",
       hard: "half a second to 6. no numbers.",
       brutal: "0.4 to 8 seconds. no numbers. stricter scoring.",
     })[mode],
