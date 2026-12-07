@@ -58,9 +58,9 @@ const SECTIONS: { game: GameId; body: string[]; formula: string }[] = [
   {
     game: "flight",
     body: [
-      "the gap between the predicted landing and the real one is measured in percentage points of runway width. a 13-point miss scores 3.68 in every mode.",
+      "the gap between the predicted landing and the real one is measured in percentage points of runway width. a 10-point miss scores 3.68 in every mode. harder modes hide more of the flight, not the scoring.",
     ],
-    formula: "score = 10 · e^(−(runway gap / 13)²)",
+    formula: "score = 10 · e^(−(runway gap / 10)²)",
   },
   {
     game: "dots",
@@ -72,14 +72,14 @@ const SECTIONS: { game: GameId; body: string[]; formula: string }[] = [
   {
     game: "rod",
     body: [
-      "your mark is measured from the left end as a percentage of the whole rod. the score depends on the difference in percentage points, regardless of how long the rod looks.",
+      "your cut is measured from the left end as a percentage of the whole rod. the score depends on the difference in percentage points, regardless of how long the rod looks.",
     ],
     formula: "score = 10 · e^(−(percentage-point gap / 9)²)",
   },
   {
     game: "angle",
     body: [
-      "the game compares the full clockwise sweeps. a 270° target and a 90° pick are 180° apart in sweep size. a 25° miss scores 3.68.",
+      "the game compares the full anticlockwise sweeps. a 270° target and a 90° pick are 180° apart in sweep size. a 25° miss scores 3.68.",
     ],
     formula: "score = 10 · e^(−(difference in degrees / 25)²)",
   },

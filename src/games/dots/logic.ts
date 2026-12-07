@@ -29,7 +29,7 @@ export const dotsLogic: GameLogic<Dot[], number> = {
     hard: "14–42 dots for 1.1 seconds.",
     brutal: "22–64 dots for 0.7 seconds. 8 seconds to answer.",
   })[mode],
-  stimulusLabel: null,
+  stimulusLabel: "seconds to count",
   stimulusMs: (_target, mode) => ({ easy: 1800, hard: 1100, brutal: 700 })[mode],
   inputTimerMs: (mode) => mode === "brutal" ? 8000 : null,
   targets(seed, mode, rounds) {

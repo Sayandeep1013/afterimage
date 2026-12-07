@@ -55,6 +55,11 @@ export interface GameLogic<T, P> {
   describePick(pick: P): string;
   /** emoji-free word for the share text, e.g. "colour" in "can you remember colour…" */
   noun: string;
+  /**
+   * The round is a prompt shown with the controls (angle, rod): no countdown, stimulus
+   * or afterimage. Each round opens straight into input, which shows the prompt.
+   */
+  direct?: boolean;
   /** Optional challenge wording for games about prediction or construction. */
   challengePrompt?: string;
   roundLines: RoundLines;
@@ -68,7 +73,7 @@ export type StimulusProps<T> = {
   durationMs: number;
 };
 
-export type GhostProps<T> = { target: T; durationMs: number };
+export type GhostProps<T> = { target: T; durationMs: number; mode: Mode };
 
 export type InputProps<T, P> = {
   /** Round context, such as the shape kind or a stated prompt. Keep the correct placement hidden. */

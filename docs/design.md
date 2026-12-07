@@ -12,8 +12,8 @@ Approved by the user on 2026-12-06. Decisions: the Core 4 games built in phases;
 | Phase | Game | Stimulus | Input | Scoring |
 |---|---|---|---|---|
 | P1 | **color** | full-screen colour | three vertical HSB strips | CIEDE2000 → S-curve → hue-family adjustment |
-| P2 | **sound** | sine tone + waveform | vertical drag retunes a live tone (log scale) | distance on the ERB-rate scale (fixed span 12.7), dual Gaussian `max(10e^(−650d²), 4e^(−60d²))`: semitone ≈ 6 |
-| P2 | **time** | an expanding ring animates for the target duration | press-and-hold anywhere | log-ratio Gaussian |
+| P2 | **sound** | sine tone + a pitch-neutral "playing" wave | vertical drag retunes a live tone (log scale) | distance on the ERB-rate scale (fixed span 12.7), dual Gaussian `max(10e^(−650d²), 4e^(−60d²))`: semitone ≈ 6 |
+| P2 | **time** | a lamp stays lit for the target duration | press-and-hold anywhere | log-ratio Gaussian |
 | P3 | **shape** | a shape at a given position, scale and rotation | one-pointer zones: move (inner), rotate (middle), scale (outer) | raster IoU^0.38 × rotation factor |
 
 Each game has 5 rounds scored 0–10 (to 2 dp), for a total out of 50.
@@ -124,8 +124,8 @@ supabase/migrations/      SQL schema
 3. One sans at one weight. All numerals are mono and tabular. Hierarchy comes from scale contrast: 12px labels against 96px+ numbers.
 4. **The signature move is the afterimage.** When a stimulus disappears, a complementary ghost blooms and fades over about 700 ms.
    - color: the complementary hue at low brightness, blurred
-   - sound: an inverted waveform trace
-   - time: a fading ring
+   - sound: an inverted (pitch-neutral) waveform trace
+   - time: the lamp goes out, leaving a fading glow
    - shape: the complementary outline
 5. All motion uses one house curve and a fixed set of durations. Numbers roll with blur. Bad rounds get a short "signal loss" flicker instead of a shake. Every effect has a reduced-motion variant.
 6. Sound is synthesized with Web Audio and can be muted. There are no audio files.

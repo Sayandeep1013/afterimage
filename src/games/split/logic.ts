@@ -22,7 +22,7 @@ export const splitLogic: GameLogic<SplitPick, SplitPick> = {
     hard: "2 seconds to look. judge your slider by eye.",
     brutal: "1.2 seconds to look. 5 seconds to answer.",
   })[mode],
-  stimulusLabel: null,
+  stimulusLabel: "seconds to remember",
   stimulusMs: (_target, mode) => ({ easy: 3000, hard: 2000, brutal: 1200 })[mode],
   inputTimerMs: (mode) => mode === "brutal" ? 5000 : null,
   targets(seed, _mode, rounds) {

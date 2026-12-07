@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { positionPercent } from "../estimation/score";
-import { EstimateComparison, EstimateReveal, INK, PositionInput } from "../estimation/ui";
+import { EstimateReveal, INK, Legend, PositionInput } from "../estimation/ui";
 import type { GameUI, GhostProps, InputProps, RevealProps, StimulusProps, TileProps } from "../types";
 import { FLIGHT_ACCENT, FLIGHT_CUTOFF, flightPoint, runwayX, type FlightTarget } from "./logic";
 
@@ -14,15 +14,59 @@ function Runway() {
   return <path d="M6 60H94M6 57.5v5M94 57.5v5" stroke={INK} strokeOpacity={0.33} strokeWidth="0.85" fill="none" />;
 }
 
-function LandingMark({ position, color, actual }: { position: number; color: string; actual?: boolean }) {
+/** The answer's landing is the accent; yours is white, while answering and in the reveal. */
+const YOURS = INK;
+
+function LandingMark({ position, actual, label }: { position: number; actual?: boolean; label?: string }) {
   const x = runwayX(position);
-  return actual
-    ? <circle cx={x} cy="60" r="2.4" fill={color} stroke="black" strokeWidth="0.7" />
-    : <path d={`M${x - 2.5} 65.5H${x + 2.5}L${x} 61.5Z`} fill={color} />;
+  return (
+    <g>
+      {actual
+        ? <circle cx={x} cy="60" r="2.4" fill={FLIGHT_ACCENT} stroke="black" strokeWidth="0.7" />
+        : <path d={`M${x - 2.5} 65.5H${x + 2.5}L${x} 61.5Z`} fill={YOURS} />}
+      {label ? (
+        <text
+          x={x} y={actual ? 54 : 70.5} fill={actual ? FLIGHT_ACCENT : YOURS} fontSize="3.6" textAnchor="middle"
+          style={{ fontFamily: "inherit" }}
+        >
+          {label}
+        </text>
+      ) : null}
+    </g>
+  );
+}
+
+/** Where the ball took off: a small ring on the runway. */
+function Launch({ target }: { target: FlightTarget }) {
+  return <circle cx={runwayX(target.start)} cy="60" r="1.6" fill="none" stroke={FLIGHT_ACCENT} strokeWidth="0.7" />;
+}
+
+/** The path from take-off to `to` (a share of the whole flight), as a polyline. */
+function pathTo(target: FlightTarget, to: number): string {
+  const steps = Math.max(2, Math.ceil(48 * to));
+  const points: string[] = [];
+  for (let i = 0; i <= steps; i++) {
+    const [x, y] = flightPoint(target, (to * i) / steps);
+    points.push(`${x.toFixed(2)} ${y.toFixed(2)}`);
+  }
+  return `M${points.join("L")}`;
+}
+
+/** What stays on screen once the ball has gone: take-off, the path so far, and where it vanished. */
+function SeenFlight({ target, cutoff }: { target: FlightTarget; cutoff: number }) {
+  const [vx, vy] = flightPoint(target, cutoff);
+  return (
+    <>
+      <Launch target={target} />
+      <path d={pathTo(target, cutoff)} fill="none" stroke={FLIGHT_ACCENT} strokeOpacity="0.75" strokeWidth="1.1" strokeLinecap="round" />
+      <circle cx={vx} cy={vy} r="2.8" fill="none" stroke={FLIGHT_ACCENT} strokeOpacity="0.6" strokeWidth="0.6" strokeDasharray="1.2 1" />
+    </>
+  );
 }
 
 function Stimulus({ target, mode, durationMs }: StimulusProps<FlightTarget>) {
   const ball = useRef<SVGCircleElement>(null);
+  const trail = useRef<SVGPathElement>(null);
   const cutoff = FLIGHT_CUTOFF[mode];
   const [x, y] = flightPoint(target, 0);
 
@@ -35,6 +79,7 @@ function Stimulus({ target, mode, durationMs }: StimulusProps<FlightTarget>) {
       const [ballX, ballY] = flightPoint(target, progress * cutoff);
       ball.current?.setAttribute("cx", String(ballX));
       ball.current?.setAttribute("cy", String(ballY));
+      trail.current?.setAttribute("d", pathTo(target, progress * cutoff));
       if (progress < 1) frame = requestAnimationFrame(draw);
     };
     frame = requestAnimationFrame(draw);
@@ -46,12 +91,14 @@ function Stimulus({ target, mode, durationMs }: StimulusProps<FlightTarget>) {
       <div className="relative w-full max-w-[340px]">
         <svg className={BOARD} viewBox="0 0 100 72" aria-hidden>
           <Runway />
-          <circle ref={ball} cx={x} cy={y} r="2.8" fill={FLIGHT_ACCENT} className="motion-reduce:hidden" />
+          <Launch target={target} />
+          <g className="motion-reduce:hidden">
+            <path ref={trail} d={`M${x} ${y}`} fill="none" stroke={FLIGHT_ACCENT} strokeOpacity="0.75" strokeWidth="1.1" strokeLinecap="round" />
+            <circle ref={ball} cx={x} cy={y} r="2.8" fill={FLIGHT_ACCENT} />
+          </g>
           <g className="hidden motion-reduce:block">
-            {[0, 1, 2, 3, 4].map((sample) => {
-              const [cx, cy] = flightPoint(target, sample * cutoff / 4);
-              return <circle key={sample} cx={cx} cy={cy} r="2.1" fill={FLIGHT_ACCENT} opacity={0.36 + sample * 0.16} />;
-            })}
+            <path d={pathTo(target, cutoff)} fill="none" stroke={FLIGHT_ACCENT} strokeOpacity="0.75" strokeWidth="1.1" />
+            <circle cx={flightPoint(target, cutoff)[0]} cy={flightPoint(target, cutoff)[1]} r="2.8" fill={FLIGHT_ACCENT} />
           </g>
         </svg>
         <p className="absolute inset-x-0 top-full mt-2 text-center text-[13px] ink-56">watch the flight.</p>
@@ -60,30 +107,37 @@ function Stimulus({ target, mode, durationMs }: StimulusProps<FlightTarget>) {
   );
 }
 
-function Ghost({ durationMs }: GhostProps<FlightTarget>) {
+function Ghost({ target, mode, durationMs }: GhostProps<FlightTarget>) {
+  // the path stays; the vanished ball leaves a brief afterimage along the runway
   return (
     <div className={CENTER} aria-hidden>
-      <svg className={`${BOARD} max-w-[340px]`} viewBox="0 0 100 72">
-        <Runway />
-        <path
-          d="M6 60H94" stroke={GHOST} strokeWidth="2" strokeLinecap="round"
-          className="anim-ghost" style={{ animationDuration: `${durationMs}ms` }}
-        />
-      </svg>
+      <div className="relative w-full max-w-[340px]">
+        <svg className={BOARD} viewBox="0 0 100 72">
+          <Runway />
+          <path
+            d="M6 60H94" stroke={GHOST} strokeWidth="2" strokeLinecap="round"
+            className="anim-ghost" style={{ animationDuration: `${durationMs}ms` }}
+          />
+          <SeenFlight target={target} cutoff={FLIGHT_CUTOFF[mode]} />
+        </svg>
+      </div>
     </div>
   );
 }
 
-function Input({ pick, setPick, disabled }: InputProps<FlightTarget, number>) {
+function Input({ target, mode, pick, setPick, disabled }: InputProps<FlightTarget, number>) {
   return (
     <div className={CENTER}>
       <div className="relative w-full max-w-[340px]">
         <svg className={BOARD} viewBox="0 0 100 72" aria-hidden>
           <Runway />
-          <LandingMark position={pick} color={FLIGHT_ACCENT} />
+          <SeenFlight target={target} cutoff={FLIGHT_CUTOFF[mode]} />
+          <LandingMark position={pick} />
         </svg>
         <PositionInput label="landing mark" value={pick} onChange={setPick} disabled={disabled} className="top-[83.333%] left-[6%] h-14 w-[88%] -translate-y-1/2" />
-        <p className="absolute inset-x-0 top-full mt-2 text-center text-[13px] ink-72">mark where the ball would land.</p>
+        <p className="absolute inset-x-0 top-full mt-2 text-center text-[13px] ink-72">
+          tap or drag on the runway: where would it land?
+        </p>
       </div>
     </div>
   );
@@ -97,14 +151,15 @@ function arc(target: FlightTarget, from: number, to: number): string {
   return `M${sx} ${sy}Q${2 * mx - (sx + ex) / 2} ${2 * my - (sy + ey) / 2} ${ex} ${ey}`;
 }
 
-function Trajectory({ target, pick, cutoff }: { target: FlightTarget; pick: number; cutoff: number }) {
+function Trajectory({ target, pick, cutoff, labelled }: { target: FlightTarget; pick: number; cutoff: number; labelled?: boolean }) {
   return (
-    <svg className="block h-full w-full" viewBox="0 0 100 72" aria-hidden>
+    <svg className="block h-full w-full overflow-visible" viewBox="0 0 100 72" aria-hidden>
       <Runway />
-      <path d={arc(target, 0, cutoff)} fill="none" stroke={FLIGHT_ACCENT} strokeWidth="1.2" />
+      <Launch target={target} />
+      <path d={pathTo(target, cutoff)} fill="none" stroke={FLIGHT_ACCENT} strokeWidth="1.2" strokeLinecap="round" />
       <path d={arc(target, cutoff, 1)} fill="none" stroke={FLIGHT_ACCENT} strokeWidth="1.2" strokeDasharray="2.5 2" />
-      <LandingMark position={target.landing} color={FLIGHT_ACCENT} actual />
-      <LandingMark position={pick} color={INK} />
+      <LandingMark position={target.landing} actual label={labelled ? "landing" : undefined} />
+      <LandingMark position={pick} label={labelled ? "you" : undefined} />
     </svg>
   );
 }
@@ -114,16 +169,26 @@ function Reveal({ target, pick, scoreSlot, mode }: RevealProps<FlightTarget, num
   return (
     <EstimateReveal scoreSlot={scoreSlot}>
       <div className="mx-auto aspect-[100/72] max-w-[min(310px,42dvh)]">
-        <Trajectory target={target} pick={pick} cutoff={FLIGHT_CUTOFF[mode]} />
+        <Trajectory target={target} pick={pick} cutoff={FLIGHT_CUTOFF[mode]} labelled />
       </div>
-      <EstimateComparison
-        originalLabel="landing"
-        original={`${positionPercent(target.landing)}%`}
-        pick={`${positionPercent(pick)}%`}
-        error={gap === 0 ? "exact landing" : `${gap} percentage ${gap === 1 ? "point" : "points"} of runway off`}
+      <Legend
+        items={[
+          { swatch: <Dot color={FLIGHT_ACCENT} />, label: "landing", value: `${positionPercent(target.landing)}%` },
+          { swatch: <Triangle color={YOURS} />, label: "yours", value: `${positionPercent(pick)}%` },
+        ]}
+        note={gap === 0 ? "exact landing" : `${gap} percentage ${gap === 1 ? "point" : "points"} of runway off`}
       />
+      <p className="mt-1 text-[11.5px] ink-36">solid: what you saw · dashed: the rest of the flight</p>
     </EstimateReveal>
   );
+}
+
+function Dot({ color }: { color: string }) {
+  return <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden><circle cx="5" cy="5" r="4" fill={color} /></svg>;
+}
+
+function Triangle({ color }: { color: string }) {
+  return <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden><path d="M1 9h8L5 1.5Z" fill={color} /></svg>;
 }
 
 function Tile({ target, pick }: TileProps<FlightTarget, number>) {
