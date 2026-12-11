@@ -47,7 +47,7 @@ function MockBreak() {
   if (!brk) return null;
   return (
     <div
-      className="fixed inset-0 z-[90] flex flex-col items-center justify-center gap-6 bg-black/95 px-6"
+      className="fixed inset-0 z-[90] flex flex-col items-center justify-center gap-6 bg-black px-6"
       role="dialog"
       aria-modal="true"
       aria-label="advertisement"
