@@ -37,6 +37,10 @@
   --d-screen: 480ms;
   --d-ghost: 700ms;
   --stage-w: 440px;
+  /* Safe areas: env() in browsers; the Android app (edge to edge) also injects
+     --safe-area-inset-* from the native side, for WebViews that report env() as 0. */
+  --sat: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
+  --sab: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px));
   --stage-h: 760px;
   color-scheme: dark;
 }
@@ -55,6 +59,8 @@ body {
   font-weight: 500;
   letter-spacing: -0.015em;
   min-height: 100dvh;
+  padding-top: var(--sat);
+  padding-bottom: var(--sab);
 }
 
 ::selection {

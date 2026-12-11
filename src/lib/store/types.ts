@@ -41,6 +41,15 @@ export type GameSummary = {
   recentTotals: number[];
 };
 
+/** One daily run of a device, as the daily hub needs it. */
+export type DailyRunSummary = {
+  game: GameId;
+  /** YYYY-MM-DD */
+  date: string;
+  total: number;
+  roundScores: number[];
+};
+
 /** A challenge. Mirrors the `challenges` table. */
 export type ChallengeRecord = {
   code: string;
@@ -114,4 +123,6 @@ export interface Store {
   runsForDevice(deviceId: string, limit: number): Promise<RunRecord[]>;
   /** Per-game totals over all of the device's runs; `recentTotals` holds at most `recentPerGame`. */
   gameSummaries(deviceId: string, recentPerGame: number): Promise<GameSummary[]>;
+  /** The device's daily runs, newest date first, at most `limit`. */
+  dailyRuns(deviceId: string, limit: number): Promise<DailyRunSummary[]>;
 }

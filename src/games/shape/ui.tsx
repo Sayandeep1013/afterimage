@@ -13,6 +13,7 @@ import {
 import { clamp } from "@/lib/rng";
 import { sfx } from "@/lib/client/audio";
 import type { GameUI, GhostProps, InputProps, RevealProps, StimulusProps, TileProps } from "../types";
+import { ANSWER_COLOR } from "../marks";
 import {
   AREA_ASPECT,
   SCALE_MAX,
@@ -630,8 +631,8 @@ function Reveal({ target, pick, mode, scoreSlot }: RevealProps<ShapeTarget, Shap
             <polygon
               points={targetPts}
               fill="none"
-              stroke={ACCENT}
-              strokeWidth={2}
+              stroke={ANSWER_COLOR}
+              strokeWidth={2.2}
               strokeDasharray="7 5"
               strokeLinejoin="round"
             />
@@ -641,7 +642,9 @@ function Reveal({ target, pick, mode, scoreSlot }: RevealProps<ShapeTarget, Shap
 
       <div className="absolute right-6 bottom-[96px] left-6">{scoreSlot}</div>
       <p className="absolute bottom-9 left-6 text-[12px] leading-tight">
-        <span style={{ opacity: 0.6 }}>{target.kind} · dashed is the original</span>
+        <span style={{ opacity: 0.6 }}>{target.kind} · </span>
+        <span style={{ color: ANSWER_COLOR }}>dashed green is the answer</span>
+        <span style={{ opacity: 0.6 }}> · filled is yours</span>
         <br />
         <span className="num">{summary}</span>
       </p>
@@ -690,7 +693,7 @@ function Tile({ target, pick, size }: TileProps<ShapeTarget, ShapePick>) {
       <polygon
         points={svgPoints(tPts)}
         fill="none"
-        stroke={ACCENT}
+        stroke={ANSWER_COLOR}
         strokeWidth={1.4 * onePx}
         strokeDasharray={`${3 * onePx} ${2.4 * onePx}`}
         strokeLinejoin="round"

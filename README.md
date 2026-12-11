@@ -31,8 +31,9 @@ afterimage is a personal game shelf in the genre of [Dialed.gg](https://dialed.g
 
 It is a separate project with its own name, visual design, typeface, palette, sounds and copy. None of the reference site's assets or text are used.
 
-- **Ten games** across recall, prediction and estimation, each with easy, hard and brutal modes.
-- **A daily:** everyone gets the same five targets each day, one attempt per device.
+- **Thirteen games** across recall, prediction and estimation, each with easy, hard and brutal modes.
+- **A daily section:** everyone gets the same five targets per game each day, one attempt per device. Open it from the nav or the home page, pick the games you want and play them back to back. Your streak, today's results and daily totals come from the database.
+- **An Android app** for Google Play: a Capacitor shell around the live site, built in CI ([`docs/android.md`](docs/android.md)).
 - **Challenge links:** finish a run, send `/c/ABC123`, and your friend plays your exact targets. Every score on that link shares one board.
 - **Leaderboards** for each game and mode, the daily, and each challenge, signed with 1 to 3 initials.
 - **Stats** for your device: best and average per game, daily streak, recent runs.
@@ -44,7 +45,7 @@ It is a separate project with its own name, visual design, typeface, palette, so
 
 Most rounds move from a countdown to the cue, with a timer showing how long it stays, then a short complementary-coloured afterimage, your attempt and a reveal. Rod and angle are prompts rather than memory tests, so their rounds open straight on the number and the controls.
 
-One colour rule holds everywhere: the game's accent colour marks the answer, and white marks yours, both while you answer and in the reveal. Every reveal labels which mark is which.
+One rule holds in every reveal: the **answer is green and dashed**, **your mark is solid**, green if you hit it and red if you didn't, and the stretch between them is shaded red. Every mark carries a written label ("answer", "you"), so nobody has to work out which line is which. While you answer, your mark is white.
 
 ### color
 
@@ -72,7 +73,7 @@ A shape appears at some position, size and angle. You drag it back into place: t
 
 ### split
 
-A bar lights up partway across, with a countdown showing how long you have to look. Once it fades, drag the slider to light the same share of the bar again. The reveal stacks the original and your bar and shows the gap in percentage points.
+A bar lights up partway along, with a countdown showing how long you have to look. Once it fades, light the same share of a new bar. The new bar is a different length and sits somewhere else, so holding a finger on the lit edge gives nothing away. On hard and brutal it may stand upright, and on brutal it may fill from the far end. The reveal draws both bars at the same size and shows the gap in percentage points.
 
 ![split: the lit bar with its countdown, rebuilding it at 35%, and the reveal comparing 38% with 35% for 9.39](docs/images/split.png)
 
@@ -106,6 +107,18 @@ Draw the requested angle by turning your white ray anticlockwise from a fixed on
 
 ![angle: the 225° prompt with the starting ray, the white ray turned near 225°, and the reveal comparing 225° with 234° for 8.78](docs/images/angle.png)
 
+### spot
+
+A dot flashes inside a frame. Tap where it was. The frame comes back a different size and in a different place (on hard and brutal, a different shape too), so what you remember is where the dot sat inside the frame, not where it was on the screen.
+
+### size
+
+A circle (or, on hard and brutal, a square) flashes up. It comes back centred somewhere else; drag out from its centre until it is the size you saw. Sizes are compared as a ratio, so 10% too big costs the same as 10% too small.
+
+### tempo
+
+A click track plays a few beats and stops (eight on easy with a pulse to watch, four on brutal, sound only). Tap the pad, or the space bar, at the same speed: at least four taps. Your tempo comes from the median gap between taps, so one stray tap doesn't sink you.
+
 [Research and detailed plans for the four estimation games](docs/estimation-games.md)
 
 ## Results, sharing and challenges
@@ -133,7 +146,7 @@ Each game compares what you gave with the original and turns the gap into a scor
 | game | distance | score |
 |---|---|---|
 | color | CIEDE2000 ΔE in CIELAB, the standard measure of how different two colours look | `10 / (1 + (ΔE / 25.25)^1.55)`, nudged up for the right hue family and down for the wrong one |
-| sound | distance on the ERB-rate scale, which spaces pitches the way the inner ear does | `max(10·e^(−650d²), 4·e^(−60d²))`: about 8.8 a quarter tone off, 6.0 a semitone, 3.3 a whole tone |
+| sound | distance in semitones, the same at every pitch | `10·e^(−(st / 5.73)^0.8)`: at 440 Hz about 8.9 for 10 Hz off, 8.2 for 20 Hz, 6.6 for 50 Hz, 5.0 for 100 Hz |
 | time | `\|ln(yours / target)\|`, so 0.2 s matters more on a 1 s target than on a 5 s one | `10·e^(−k·error²)`, with k = 12, 16 or 20 by mode |
 | shape | overlap of the two shapes on the same grid (intersection over union) | `10 · IoU^0.38 · (1 − ½ · rotation error)`, with rotation compared modulo the shape's symmetry |
 | split | absolute fill difference in percentage points | `10 · e^(−(gap / 12)²)` |
@@ -142,6 +155,9 @@ Each game compares what you gave with the original and turns the gap into a scor
 | dots | count error relative to the actual count | `10 · e^(−((guess − count) / (0.35 · count))²)` |
 | rod | mark error as percentage points of the rod | `10 · e^(−(gap / 9)²)` |
 | angle | difference in anticlockwise sweep degrees | `10 · e^(−(gap / 25)²)` |
+| spot | distance inside the frame, in percentage points of its sides | `10 · e^(−(gap / 11)²)` |
+| size | `\|ln(yours / original)\|` | `10·e^(−16·error²)` |
+| tempo | `\|ln(yours / original)\|`, tempo from the median tap gap | `10·e^(−45·error²)` |
 
 ### Why the board can be trusted
 
@@ -150,7 +166,7 @@ The browser never sends a score. It sends what you picked, and the server works 
 1. `POST /api/session` returns a random seed and an HMAC-signed token.
 2. The browser derives the five targets from the seed and plays the run.
 3. `POST /api/submit` sends the raw picks. The server checks the token's signature, that the run took at least 12 seconds and at most 30 minutes, and that the token has not been used before. Then it regenerates the targets from the seed and scores every pick with the same game code the browser used.
-4. A daily accepts one run per device per game per day, enforced by a unique index in the database.
+4. A daily accepts one run per device per game per day, enforced by a unique index in the database. `GET /api/daily` works out streaks and daily totals from those stored runs, so they can't drift from the scores.
 
 ## Design
 
@@ -171,7 +187,8 @@ The full spec, including design tokens, is in [`docs/design.md`](docs/design.md)
 | database | Supabase Postgres, reached from route handlers through the `postgres` driver |
 | hosting | Vercel, functions in Mumbai (`bom1`) next to the database |
 | tests | Vitest for every game's targets and scoring, sessions, dailies, share-image parameters, the file store and its stats, and the migration's game list |
-| CI | GitHub Actions: install, `next typegen`, typecheck, tests, build |
+| CI | GitHub Actions: install, `next typegen`, typecheck, tests, build; a second workflow builds the Android APK and Play bundle |
+| Android | Capacitor 8 shell around the live site ([`docs/android.md`](docs/android.md)) |
 
 The app only talks to the database from server route handlers, as a dedicated role called `afterimage_app` that can read and insert runs and challenges and do nothing else ([`0002_app_role.sql`](supabase/migrations/0002_app_role.sql)). Row-level security is on, and the public `anon` and `authenticated` roles have no access at all.
 

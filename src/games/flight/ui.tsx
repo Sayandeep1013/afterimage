@@ -2,7 +2,8 @@
 
 import { useEffect, useRef } from "react";
 import { positionPercent } from "../estimation/score";
-import { EstimateReveal, INK, Legend, PositionInput } from "../estimation/ui";
+import { AnswerKey, EstimateReveal, INK, PositionInput } from "../estimation/ui";
+import { ANSWER_COLOR, GAP_COLOR, yoursColor } from "../marks";
 import type { GameUI, GhostProps, InputProps, RevealProps, StimulusProps, TileProps } from "../types";
 import { FLIGHT_ACCENT, FLIGHT_CUTOFF, flightPoint, runwayX, type FlightTarget } from "./logic";
 
@@ -14,25 +15,42 @@ function Runway() {
   return <path d="M6 60H94M6 57.5v5M94 57.5v5" stroke={INK} strokeOpacity={0.33} strokeWidth="0.85" fill="none" />;
 }
 
-/** The answer's landing is the accent; yours is white, while answering and in the reveal. */
+/** While answering your landing mark is white. In the reveal the answer is green, yours red or green. */
 const YOURS = INK;
 
-function LandingMark({ position, actual, label }: { position: number; actual?: boolean; label?: string }) {
+/** The real landing: a green dot with a dashed post. */
+function AnswerMark({ position, label }: { position: number; label?: string }) {
   const x = runwayX(position);
   return (
     <g>
-      {actual
-        ? <circle cx={x} cy="60" r="2.4" fill={FLIGHT_ACCENT} stroke="black" strokeWidth="0.7" />
-        : <path d={`M${x - 2.5} 65.5H${x + 2.5}L${x} 61.5Z`} fill={YOURS} />}
-      {label ? (
-        <text
-          x={x} y={actual ? 54 : 70.5} fill={actual ? FLIGHT_ACCENT : YOURS} fontSize="3.6" textAnchor="middle"
-          style={{ fontFamily: "inherit" }}
-        >
-          {label}
-        </text>
-      ) : null}
+      <path d={`M${x} 50V60`} stroke={ANSWER_COLOR} strokeWidth="0.8" strokeDasharray="1.6 1.2" />
+      <circle cx={x} cy="60" r="2.3" fill={ANSWER_COLOR} stroke="black" strokeWidth="0.7" />
+      {label ? <Tag x={x} y={47.5} color={ANSWER_COLOR}>{label}</Tag> : null}
     </g>
+  );
+}
+
+/** Your landing: a solid pointer under the runway. */
+function YourMark({ position, color = YOURS, label }: { position: number; color?: string; label?: string }) {
+  const x = runwayX(position);
+  return (
+    <g>
+      <path d={`M${x - 2.5} 65.5H${x + 2.5}L${x} 61.5Z`} fill={color} />
+      {label ? <Tag x={x} y={70.5} color={color}>{label}</Tag> : null}
+    </g>
+  );
+}
+
+/** A label with a dark halo so it reads over lines. */
+function Tag({ x, y, color, children }: { x: number; y: number; color: string; children: string }) {
+  return (
+    <text
+      x={x} y={y} fill={color} fontSize="3.6" textAnchor="middle"
+      stroke="black" strokeWidth="1.1" strokeOpacity="0.85" paintOrder="stroke"
+      style={{ fontFamily: "inherit" }}
+    >
+      {children}
+    </text>
   );
 }
 
@@ -132,7 +150,7 @@ function Input({ target, mode, pick, setPick, disabled }: InputProps<FlightTarge
         <svg className={BOARD} viewBox="0 0 100 72" aria-hidden>
           <Runway />
           <SeenFlight target={target} cutoff={FLIGHT_CUTOFF[mode]} />
-          <LandingMark position={pick} />
+          <YourMark position={pick} />
         </svg>
         <PositionInput label="landing mark" value={pick} onChange={setPick} disabled={disabled} className="top-[83.333%] left-[6%] h-14 w-[88%] -translate-y-1/2" />
         <p className="absolute inset-x-0 top-full mt-2 text-center text-[13px] ink-72">
@@ -151,48 +169,50 @@ function arc(target: FlightTarget, from: number, to: number): string {
   return `M${sx} ${sy}Q${2 * mx - (sx + ex) / 2} ${2 * my - (sy + ey) / 2} ${ex} ${ey}`;
 }
 
-function Trajectory({ target, pick, cutoff, labelled }: { target: FlightTarget; pick: number; cutoff: number; labelled?: boolean }) {
+function Trajectory({ target, pick, cutoff, score, labelled }: {
+  target: FlightTarget;
+  pick: number;
+  cutoff: number;
+  score: number;
+  labelled?: boolean;
+}) {
+  const lo = runwayX(Math.min(target.landing, pick));
+  const hi = runwayX(Math.max(target.landing, pick));
   return (
     <svg className="block h-full w-full overflow-visible" viewBox="0 0 100 72" aria-hidden>
       <Runway />
+      {hi - lo > 0.2 ? <path d={`M${lo} 60H${hi}`} stroke={GAP_COLOR} strokeOpacity="0.7" strokeWidth="2.2" /> : null}
       <Launch target={target} />
+      {/* solid: the flight you saw. dashed green: the rest of it, which is the answer */}
       <path d={pathTo(target, cutoff)} fill="none" stroke={FLIGHT_ACCENT} strokeWidth="1.2" strokeLinecap="round" />
-      <path d={arc(target, cutoff, 1)} fill="none" stroke={FLIGHT_ACCENT} strokeWidth="1.2" strokeDasharray="2.5 2" />
-      <LandingMark position={target.landing} actual label={labelled ? "landing" : undefined} />
-      <LandingMark position={pick} label={labelled ? "you" : undefined} />
+      <path d={arc(target, cutoff, 1)} fill="none" stroke={ANSWER_COLOR} strokeWidth="1.2" strokeDasharray="2.5 2" />
+      <AnswerMark position={target.landing} label={labelled ? "answer" : undefined} />
+      <YourMark position={pick} color={yoursColor(score)} label={labelled ? "you" : undefined} />
     </svg>
   );
 }
 
-function Reveal({ target, pick, scoreSlot, mode }: RevealProps<FlightTarget, number>) {
+function Reveal({ target, pick, score, scoreSlot, mode }: RevealProps<FlightTarget, number>) {
   const gap = positionPercent(Math.abs(target.landing - pick));
   return (
     <EstimateReveal scoreSlot={scoreSlot}>
       <div className="mx-auto aspect-[100/72] max-w-[min(310px,42dvh)]">
-        <Trajectory target={target} pick={pick} cutoff={FLIGHT_CUTOFF[mode]} labelled />
+        <Trajectory target={target} pick={pick} cutoff={FLIGHT_CUTOFF[mode]} score={score} labelled />
       </div>
-      <Legend
-        items={[
-          { swatch: <Dot color={FLIGHT_ACCENT} />, label: "landing", value: `${positionPercent(target.landing)}%` },
-          { swatch: <Triangle color={YOURS} />, label: "yours", value: `${positionPercent(pick)}%` },
-        ]}
+      <AnswerKey
+        vertical
+        score={score}
+        answer={`${positionPercent(target.landing)}%`}
+        yours={`${positionPercent(pick)}%`}
         note={gap === 0 ? "exact landing" : `${gap} percentage ${gap === 1 ? "point" : "points"} of runway off`}
       />
-      <p className="mt-1 text-[11.5px] ink-36">solid: what you saw · dashed: the rest of the flight</p>
+      <p className="mt-1 text-[11.5px] ink-36">orange: the flight you saw · dashed green: the rest of it</p>
     </EstimateReveal>
   );
 }
 
-function Dot({ color }: { color: string }) {
-  return <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden><circle cx="5" cy="5" r="4" fill={color} /></svg>;
-}
-
-function Triangle({ color }: { color: string }) {
-  return <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden><path d="M1 9h8L5 1.5Z" fill={color} /></svg>;
-}
-
-function Tile({ target, pick }: TileProps<FlightTarget, number>) {
-  return <Trajectory target={target} pick={pick} cutoff={1} />;
+function Tile({ target, pick, score }: TileProps<FlightTarget, number>) {
+  return <Trajectory target={target} pick={pick} cutoff={1} score={score} />;
 }
 
 function Glyph({ size = 24 }: { size?: number }) {

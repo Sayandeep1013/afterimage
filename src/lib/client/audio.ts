@@ -132,3 +132,47 @@ export function startTone(hz: number, gain = 0.22): ToneHandle | null {
     },
   };
 }
+
+/** One percussive click on the audio clock. Ignores mute: in tempo the clicks are the game. */
+function clickAt(c: AudioContext, out: AudioNode, t: number, accent: boolean, gain = 0.5): OscillatorNode {
+  const osc = c.createOscillator();
+  const g = c.createGain();
+  osc.type = "triangle";
+  osc.frequency.setValueAtTime(accent ? 1760 : 1320, t);
+  osc.frequency.exponentialRampToValueAtTime(accent ? 880 : 660, t + 0.05);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(gain, t + 0.002);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+  osc.connect(g).connect(out);
+  osc.start(t);
+  osc.stop(t + 0.08);
+  return osc;
+}
+
+/**
+ * A metronome: `count` clicks at `bpm`, scheduled on the audio clock (sample-accurate,
+ * unlike timers). Returns a cancel function, or null when audio is unavailable.
+ */
+export function playClicks(bpm: number, count: number, startInMs = 0): (() => void) | null {
+  const c = context();
+  if (!c || !master) return null;
+  const t0 = c.currentTime + 0.03 + startInMs / 1000;
+  const beat = 60 / bpm;
+  const oscs = Array.from({ length: count }, (_, i) => clickAt(c, master!, t0 + i * beat, i === 0));
+  return () => {
+    for (const o of oscs) {
+      try {
+        o.stop();
+      } catch {
+        /* already stopped */
+      }
+    }
+  };
+}
+
+/** A single click now, for a tap. */
+export function tapClick(): void {
+  const c = context();
+  if (!c || !master) return;
+  clickAt(c, master, c.currentTime + 0.001, false, 0.35);
+}

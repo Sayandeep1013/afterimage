@@ -15,6 +15,7 @@ import {
   DuplicateError,
   type Board,
   type ChallengeRecord,
+  type DailyRunSummary,
   type GameSummary,
   type LeaderboardQuery,
   type NewChallenge,
@@ -241,6 +242,22 @@ export class PgStore implements Store {
       order by created_at desc
       limit ${Math.max(0, Math.floor(limit))}`;
     return rows.map(toRun);
+  }
+
+  async dailyRuns(deviceId: string, limit: number): Promise<DailyRunSummary[]> {
+    // served by runs_device_daily_idx (0004)
+    const rows = await this.sql<Row[]>`
+      select game, daily_date::text as daily_date, total, round_scores
+      from public.runs
+      where device_id = ${deviceId} and kind = 'daily'
+      order by daily_date desc, created_at desc
+      limit ${Math.max(0, Math.floor(limit))}`;
+    return rows.map((row) => ({
+      game: str(row.game) as GameId,
+      date: str(row.daily_date),
+      total: num(row.total),
+      roundScores: numArray(row.round_scores),
+    }));
   }
 
   async gameSummaries(deviceId: string, recentPerGame: number): Promise<GameSummary[]> {

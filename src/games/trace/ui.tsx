@@ -2,6 +2,7 @@
 
 import { Pill } from "@/components/ui";
 import type { GameUI, GhostProps, InputProps, RevealProps, StimulusProps, TileProps } from "../types";
+import { ANSWER_COLOR, MISS_COLOR } from "../marks";
 import { correctSteps, TRACE_ACCENT, TRACE_CELLS, TRACE_SIDE, type TracePath } from "./logic";
 
 const CELLS = Array.from({ length: TRACE_CELLS }, (_, cell) => cell);
@@ -105,7 +106,7 @@ function AnswerGrid({ path, target, label }: { path: TracePath; target?: TracePa
               key={cell}
               className={`${CELL} num text-[12px]`}
               style={step >= 0 ? {
-                background: correct ? TRACE_ACCENT : "var(--color-ink)",
+                background: !target ? ANSWER_COLOR : correct ? ANSWER_COLOR : MISS_COLOR,
                 color: "black",
               } : undefined}
             >
@@ -123,15 +124,15 @@ function Reveal({ target, pick, scoreSlot }: RevealProps<TracePath, TracePath>) 
     <div className="absolute inset-0 flex flex-col justify-center gap-6 px-6 pb-20">
       <div className="anim-tile mx-auto w-full max-w-[min(290px,65dvh)]">
         <div className="grid grid-cols-2 gap-4">
-          <AnswerGrid path={target} label="original" />
-          <AnswerGrid path={pick} target={target} label="yours" />
+          <AnswerGrid path={target} label="answer" />
+          <AnswerGrid path={pick} target={target} label="you" />
         </div>
         <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[12px] ink-72">
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: TRACE_ACCENT }} /> right cell, right step
+            <span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: ANSWER_COLOR }} /> right cell, right step
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-[3px] bg-ink" /> wrong step
+            <span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: MISS_COLOR }} /> wrong step
           </span>
         </div>
         <p className="num mt-1.5 text-[12px] ink-56">{correctSteps(target, pick)} / {target.length} steps in the right place</p>
@@ -152,10 +153,10 @@ function Tile({ target, pick }: TileProps<TracePath, TracePath>) {
         const [x, y] = cellCenter(cell);
         return <circle key={cell} cx={x} cy={y} r="1.4" fill="var(--color-ink)" opacity="0.2" />;
       })}
-      <polyline points={target.map((cell) => cellCenter(cell).join(",")).join(" ")} fill="none" stroke={TRACE_ACCENT} strokeWidth="2.6" strokeLinejoin="round" />
+      <polyline points={target.map((cell) => cellCenter(cell).join(",")).join(" ")} fill="none" stroke={ANSWER_COLOR} strokeWidth="2.4" strokeLinejoin="round" strokeDasharray="3 2.4" />
       {pick?.length ? (
         <>
-          <polyline points={pick.map((cell) => cellCenter(cell).join(",")).join(" ")} fill="none" stroke="var(--color-ink)" strokeWidth="1.5" strokeDasharray="2 2" />
+          <polyline points={pick.map((cell) => cellCenter(cell).join(",")).join(" ")} fill="none" stroke="var(--color-ink)" strokeWidth="1.6" />
           <circle cx={cellCenter(pick[0]!)[0]} cy={cellCenter(pick[0]!)[1]} r="2" fill="var(--color-ink)" />
         </>
       ) : null}

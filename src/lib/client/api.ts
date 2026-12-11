@@ -2,6 +2,7 @@
 import type {
   ChallengeCreateResponse,
   ChallengeResponse,
+  DailyResponse,
   LeaderboardResponse,
   SessionRequest,
   SessionResponse,
@@ -66,4 +67,5 @@ export const api = {
       `/api/challenge/${encodeURIComponent(code)}${device ? `?device=${device}` : ""}`,
     ),
   stats: (device: string) => call<StatsResponse>(`/api/stats?device=${encodeURIComponent(device)}`),
+  daily: (device: string) => call<DailyResponse>(`/api/daily?device=${encodeURIComponent(device)}`),
 };

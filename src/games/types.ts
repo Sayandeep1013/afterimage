@@ -8,7 +8,9 @@
  */
 import type { ComponentType, ReactNode } from "react";
 
-export const GAME_IDS = ["color", "sound", "time", "shape", "split", "trace", "flight", "dots", "rod", "angle"] as const;
+export const GAME_IDS = [
+  "color", "sound", "time", "shape", "split", "trace", "flight", "dots", "rod", "angle", "spot", "size", "tempo",
+] as const;
 export type GameId = (typeof GAME_IDS)[number];
 
 export const MODES = ["easy", "hard", "brutal"] as const;

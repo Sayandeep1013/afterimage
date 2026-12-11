@@ -14,8 +14,19 @@ import { CountUp, Seconds } from "@/components/CountUp";
 import { ModeSwitch } from "@/components/ModeSwitch";
 import { GameIcon } from "@/components/GameIcon";
 import { Leaderboard } from "@/components/Leaderboard";
-import { Arrow, CircleButton, CloseIcon, Pill, SubmitGlyph } from "@/components/ui";
+import { Arrow, CircleButton, CloseIcon, Pill, PillLink, SubmitGlyph } from "@/components/ui";
 import { COUNTDOWN_STEP_MS, COUNTDOWN_WORDS, GHOST_MS, useRun, type RunState } from "./useRun";
+
+/** Set when this daily is one of several chosen in the daily hub, played back to back. */
+export type DailyQueueInfo = {
+  /** 1-based place of this game in the queue */
+  position: number;
+  size: number;
+  /** name of the next game, if any */
+  next?: string;
+  /** go to the next game, or back to the hub after the last */
+  onNext: () => void;
+};
 
 export type ChallengeInfo = {
   code: string;
@@ -31,10 +42,12 @@ export function GameScreen({
   daily = false,
   today,
   challenge,
+  dailyQueue,
 }: {
   game: GameId;
   initialMode?: Mode;
   daily?: boolean;
+  dailyQueue?: DailyQueueInfo;
   /** today's daily date (YYYY-MM-DD), computed on the server in DAILY_TZ */
   today: string;
   challenge?: ChallengeInfo;
@@ -76,13 +89,13 @@ export function GameScreen({
     <div
       className={`relative mx-auto w-full overflow-hidden bg-stage md:my-4 md:w-[var(--stage-w)] md:rounded-[var(--radius-card)] md:shadow-[0_0_0_1px_rgb(244_243_239/0.06),0_40px_90px_-20px_rgb(0_0_0/0.9)] ${
         immersive
-          ? "max-md:fixed max-md:inset-0 max-md:z-40 max-md:h-[100dvh]"
+          ? "max-md:fixed max-md:inset-x-0 max-md:top-[var(--sat)] max-md:bottom-[var(--sab)] max-md:z-40"
           : "min-h-[calc(100dvh-76px)] md:min-h-0"
       } md:h-[min(var(--stage-h),calc(100dvh-108px))]`}
       style={{ ["--overlay-ink" as string]: inkColor }}
     >
       {state.phase === "intro" ? (
-        <Intro run={run} logic={logic} Glyph={ui.Glyph} kind={kind} today={today} challenge={challenge} />
+        <Intro run={run} logic={logic} Glyph={ui.Glyph} kind={kind} today={today} challenge={challenge} dailyQueue={dailyQueue} />
       ) : null}
 
       {state.phase === "loading" ? (
@@ -142,16 +155,23 @@ export function GameScreen({
       ) : null}
 
       {state.phase === "results" ? (
-        <Results run={run} logic={logic} ui={ui} today={today} />
+        <Results run={run} logic={logic} ui={ui} today={today} dailyQueue={dailyQueue} />
       ) : null}
 
       {state.phase === "error" ? (
         <Center>
           <div className="flex max-w-[300px] flex-col items-center gap-5 text-center">
             <p className="text-[18px] leading-snug">{state.error?.message ?? "something went wrong."}</p>
-            <Pill variant="ghost" onClick={run.reset}>
-              back
-            </Pill>
+            <div className="flex gap-3">
+              <Pill variant="ghost" onClick={run.reset}>
+                back
+              </Pill>
+              {dailyQueue ? (
+                <Pill onClick={dailyQueue.onNext} arrow>
+                  {dailyQueue.next ? `skip to ${dailyQueue.next}` : "back to daily"}
+                </Pill>
+              ) : null}
+            </div>
           </div>
         </Center>
       ) : null}
@@ -294,6 +314,7 @@ function Intro({
   kind,
   today,
   challenge,
+  dailyQueue,
 }: {
   run: RunApi;
   logic: Logic;
@@ -301,6 +322,7 @@ function Intro({
   kind: RunKind;
   today: string;
   challenge?: ChallengeInfo;
+  dailyQueue?: DailyQueueInfo;
 }) {
   const { state } = run;
   const [dailyRec, setDailyRec] = useState<DailyRecord | null>(null);
@@ -311,7 +333,12 @@ function Intro({
     <div className="flex h-full flex-col overflow-y-auto px-7 pt-8 pb-8">
       <div className="anim-rise flex items-center gap-3">
         <GameIcon accent={logic.accent} Glyph={Glyph} size={44} />
-        {kind === "daily" ? <span className="tracked text-[12px] ink-56">daily · {prettyDate(today)}</span> : null}
+        {kind === "daily" ? (
+          <span className="tracked text-[12px] ink-56">
+            daily · {prettyDate(today)}
+            {dailyQueue ? ` · ${dailyQueue.position} of ${dailyQueue.size}` : ""}
+          </span>
+        ) : null}
         {kind === "challenge" ? <span className="tracked text-[12px] ink-56">challenge</span> : null}
       </div>
       <h1 className="anim-rise display mt-6 text-[clamp(64px,19vw,88px)]" style={{ animationDelay: "60ms" }}>
@@ -357,29 +384,33 @@ function Intro({
         <div className="anim-rise mt-6 flex flex-wrap items-center gap-3" style={{ animationDelay: "240ms" }}>
           {kind === "daily" && dailyRec ? (
             <div className="flex w-full flex-col gap-1">
-              <p className="text-[14px] ink-56">you played today&apos;s daily.</p>
+              <p className="text-[14px] ink-56">you played today&apos;s {logic.name} daily.</p>
               <p className="num display text-[40px]">
                 {dailyRec.total.toFixed(2)}
                 <span className="ink-36 text-[20px]">/50</span>
               </p>
+              <div className="mt-3">
+                {dailyQueue ? (
+                  <Pill size="lg" onClick={dailyQueue.onNext} arrow>
+                    {dailyQueue.next ? `next: ${dailyQueue.next}` : "back to daily"}
+                  </Pill>
+                ) : (
+                  <PillLink href="/daily" size="lg" arrow>
+                    more dailies
+                  </PillLink>
+                )}
+              </div>
             </div>
           ) : (
             <Pill size="lg" onClick={() => void run.start(kind)} arrow>
               {kind === "daily" ? "play the daily" : kind === "challenge" ? "accept" : `play ${logic.name}`}
             </Pill>
           )}
-          {kind === "solo" ? (
-            <Link
-              href={`/${logic.id}?daily=1`}
-              className="pressable inline-flex h-[52px] items-center gap-2 rounded-full border border-ink/20 px-5 text-[15px] hover:border-ink/50"
-            >
-              <DailyDot /> daily
-            </Link>
-          ) : (
+          {kind !== "solo" ? (
             <Link href={`/${logic.id}`} className="pressable px-2 text-[14px] ink-56 hover:text-ink">
               free play
             </Link>
-          )}
+          ) : null}
           <button
             onClick={() => {
               sfx.tap();
@@ -411,16 +442,7 @@ function Intro({
   );
 }
 
-function DailyDot() {
-  return (
-    <span className="relative inline-flex h-3 w-3">
-      <span className="absolute inset-0 rounded-full bg-acc-sound opacity-60 blur-[3px]" />
-      <span className="relative h-3 w-3 rounded-full bg-acc-color" style={{ transform: "translate(-2px,-2px) scale(.8)" }} />
-    </span>
-  );
-}
-
-function Results({ run, logic, ui, today }: { run: RunApi; logic: Logic; ui: UI; today: string }) {
+function Results({ run, logic, ui, today, dailyQueue }: { run: RunApi; logic: Logic; ui: UI; today: string; dailyQueue?: DailyQueueInfo }) {
   const { state, total } = run;
   const seed = state.session?.seed ?? "";
   const sub = state.submit;
@@ -541,7 +563,18 @@ function Results({ run, logic, ui, today }: { run: RunApi; logic: Logic; ui: UI;
         ) : null}
 
         <div className="flex flex-wrap gap-3">
-          <Pill size="lg" onClick={() => void share()}>
+          {state.kind === "daily" ? (
+            dailyQueue ? (
+              <Pill size="lg" onClick={dailyQueue.onNext} arrow>
+                {dailyQueue.next ? `next: ${dailyQueue.next}` : "back to daily"}
+              </Pill>
+            ) : (
+              <PillLink href="/daily" size="lg" arrow>
+                more dailies
+              </PillLink>
+            )
+          ) : null}
+          <Pill size="lg" variant={state.kind === "daily" ? "ghost" : "solid"} onClick={() => void share()}>
             share
           </Pill>
           {state.kind === "solo" ? (

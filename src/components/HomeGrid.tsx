@@ -1,10 +1,7 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
 import { GAME_LOGIC, GAME_ORDER } from "@/games/registry";
 import { GAME_UI } from "@/games/ui-registry";
-import type { GameId } from "@/games/types";
-import { getDailyRecord } from "@/lib/client/device";
 import { rgbToHsb, toCss } from "@/lib/color-math";
 import { GameIcon } from "./GameIcon";
 import { Arrow } from "./ui";
@@ -20,24 +17,13 @@ function ghostOf(hex: string): string {
   return toCss({ h: (hsb.h + 180) % 360, s: Math.min(80, hsb.s), b: hsb.b });
 }
 
-export function HomeGrid({ today }: { today: string }) {
-  const [played, setPlayed] = useState<Partial<Record<GameId, number>>>({});
-  useEffect(() => {
-    const out: Partial<Record<GameId, number>> = {};
-    for (const id of GAME_ORDER) {
-      const rec = getDailyRecord(id, today);
-      if (rec) out[id] = rec.total;
-    }
-    setPlayed(out);
-  }, [today]);
-
+export function HomeGrid() {
   return (
     <section className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       {GAME_ORDER.map((id, i) => {
         const logic = GAME_LOGIC[id];
         const ui = GAME_UI[id];
         const ghost = ghostOf(logic.accent);
-        const dailyScore = played[id];
         return (
           <article
             key={id}
@@ -68,20 +54,6 @@ export function HomeGrid({ today }: { today: string }) {
                 className="pressable inline-flex h-10 items-center gap-2 rounded-full bg-ink px-5 text-[13.5px] text-black"
               >
                 play <Arrow />
-              </Link>
-              <Link
-                href={`/${id}?daily=1`}
-                className="pressable inline-flex h-10 items-center gap-2 rounded-full bg-black/40 px-4 text-[13px] backdrop-blur-md hover:bg-black/60"
-              >
-                {dailyScore !== undefined ? (
-                  <>
-                    daily <span className="num ink-72">{dailyScore.toFixed(2)}</span>
-                  </>
-                ) : (
-                  <>
-                    daily <span className="h-1.5 w-1.5 rounded-full bg-good" aria-label="not played yet" />
-                  </>
-                )}
               </Link>
             </div>
           </article>

@@ -3,6 +3,7 @@
  * Server is authoritative for scores; the client sends raw picks.
  */
 import type { GameId, Mode, RunKind } from "@/games/types";
+import type { DailySummary } from "./daily-stats";
 
 export type SessionRequest = {
   game: GameId;
@@ -107,3 +108,6 @@ export type StatsResponse = {
   /** the device's most recent runs across all games, newest first */
   recent: StatsRun[];
 };
+
+/** GET /api/daily: today's dailies, streak and daily totals for a device. */
+export type DailyResponse = DailySummary;
