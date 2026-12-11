@@ -46,14 +46,23 @@ export function AdSlot({
 
   const ready = active && near && waited && !playing;
 
+  // adsbygoogle.push({}) fills the first unclaimed <ins> in page order, not the one that asked.
+  // So a slot's <ins> only joins the page once that slot is ready, right before its own push;
+  // otherwise a slot lower down (not yet in view) would take this slot's ad and this one would
+  // never be filled. Once added it stays.
+  const [armed, setArmed] = useState(false);
   useEffect(() => {
-    if (!ready || ADS_MODE !== "live" || filled.current) return;
+    if (ready) setArmed(true);
+  }, [ready]);
+
+  useEffect(() => {
+    if (!armed || ADS_MODE !== "live" || filled.current) return;
     const ins = boxRef.current?.querySelector("ins");
     // strict mode mounts twice; an <ins> AdSense has already taken carries this attribute
     if (!ins || ins.getAttribute("data-adsbygoogle-status")) return;
     filled.current = true;
     fillSlot();
-  }, [ready]);
+  }, [armed]);
 
   if (!active) return null;
   if (ADS_MODE === "live" && !slot) return null;
@@ -70,7 +79,7 @@ export function AdSlot({
       {!bare ? <span className="tracked mb-2 text-[10.5px] ink-36">advertisement</span> : null}
       <div ref={boxRef} className="ad-box" style={vars}>
         {ADS_MODE === "live" ? (
-          <ins
+          armed && <ins
             className="adsbygoogle ad-box"
             style={vars}
             data-ad-client={ADSENSE_CLIENT}
