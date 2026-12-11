@@ -72,7 +72,7 @@ const ADS_POINTS: Point[] = [
   },
   {
     title: "your choices",
-    body: "in the EEA, the UK and Switzerland the site asks before any personalised ads are shown. in US states with privacy laws you can opt out of the sale or sharing of your data. you can change your answer any time with \"privacy choices\" below or at the bottom of the home page.",
+    body: "in the EEA, the UK and Switzerland the site asks before any personalised ads are shown. in US states with privacy laws you can opt out of the sale or sharing of your data. if you were asked, you can change your answer any time with \"privacy choices\" below or at the bottom of the home page. in those US states Google shows its own \"do not sell or share my personal information\" link on the page.",
   },
   {
     title: "what is not collected",
