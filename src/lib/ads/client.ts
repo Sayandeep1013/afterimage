@@ -59,10 +59,12 @@ export function usePlaying(): boolean {
 export function isInApp(): boolean {
   if (typeof window === "undefined") return false;
   try {
-    return !!window.Capacitor?.isNativePlatform?.();
+    if (window.Capacitor?.isNativePlatform?.()) return true;
   } catch {
-    return false;
+    /* fall through to the user agent */
   }
+  // Android WebViews mark themselves "; wv)". Belt and braces in case the bridge isn't there.
+  return /; wv\)/.test(navigator.userAgent);
 }
 
 /**

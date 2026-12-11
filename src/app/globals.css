@@ -284,3 +284,8 @@ button:disabled {
   color: rgb(244 243 239 / 0.85);
   background: repeating-linear-gradient(-45deg, rgb(244 243 239 / 0.07) 0 10px, rgb(244 243 239 / 0.03) 10px 20px);
 }
+/* Google had no ad for this slot (or the site isn't approved yet): drop the empty box and its label */
+[data-ad-placement]:has(ins.adsbygoogle[data-ad-status="unfilled"]),
+.ad-foot:has(ins.adsbygoogle[data-ad-status="unfilled"]) {
+  display: none;
+}

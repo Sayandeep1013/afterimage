@@ -67,20 +67,44 @@ press "again" to see the mock ad break. `/?consent` opens the mock consent messa
      only this app loads it.
    - This app's own `/ads.txt` (served when `NEXT_PUBLIC_ADS=live`) repeats the same line for
      the subdomain.
-   - Deploy with `NEXT_PUBLIC_ADS=live` and
-     `NEXT_PUBLIC_ADSENSE_CLIENT=ca-pub-9215848662981918` once the site is approved (no slot
-     ids yet is fine; only the tag loads).
-2. **H5 Games Ads.** In AdSense, apply for H5 Games Ads (the ad breaks) for the same site.
-   Until it's approved, `adBreak` simply shows nothing and the game carries on.
-3. **Consent message.** AdSense → Privacy & messaging: create the European regulations
-   message (EEA, UK, Switzerland) and the US state regulations message, and publish both. They
-   are served by the same AdSense tag; no code change. The "privacy choices" link reopens them.
-4. **Ad units.** AdSense → Ads → By ad unit → Display ads: make one unit per placement
-   (`results`, `home`, `page`, `footer`) as a *fixed size* unit, then put their ids in
-   `NEXT_PUBLIC_AD_SLOT_*`. A placement without an id shows nothing.
-5. **Vercel.** Add the variables in Project → Settings → Environment Variables (Production),
-   redeploy, and check `/ads.txt`, `/privacy` (it switches to the ads text by itself) and one
-   results screen. `NEXT_PUBLIC_ADS_TEST=1` marks requests as test traffic for a preview
-   deploy; never set it in production.
+   - Ownership verified and review requested on 2026-12-11. The site reads "Getting ready"
+     until Google approves it (days to a few weeks). Until then slots come back unfilled and
+     hide themselves (`data-ad-status="unfilled"`); nothing is earned.
+2. **H5 Games Ads.** The ad breaks only serve once Google enables H5 Games Ads (the Ad
+   Placement API) for the account; it is applied for separately. Until then `adBreak` shows
+   nothing and the game carries on after at most 2.5 s.
+3. **Consent messages** (done 2026-12-11). AdSense → Privacy & messaging: "Afterimage –
+   European regulations" (Consent, Do not consent and Manage options buttons; 198 common ad
+   partners) and "Afterimage – US states" (opt-out link), both published for nofilterr.in with
+   site name Afterimage, privacy policy `https://afterimage.nofilterr.in/privacy` and the logo.
+   They come with the AdSense tag; no code change. "Privacy choices" reopens them.
+4. **Ad units** (done 2026-12-11). AdSense → Ads → By ad unit → Display ads:
+
+   | placement | AdSense unit | slot id | size the code asks for |
+   |---|---|---|---|
+   | `results` | afterimage-results (fixed 300×250) | `9094948195` | 300×250 |
+   | `footer` | afterimage-footer (fixed 728×90) | `4572028069` | 728×90 |
+   | `home` | afterimage-home (responsive) | `9632783057` | 300×250 phone, 728×90 from 768px |
+   | `page` | afterimage-page (responsive) | `5693538044` | 300×250 phone, 728×90 from 768px |
+
+   `home` and `page` change size with the screen, so their units are responsive ones; the code
+   still gives every `<ins>` a fixed CSS size and no `data-ad-format`, so Google fills exactly
+   that box.
+5. **Vercel** (Production): `NEXT_PUBLIC_ADS=live`,
+   `NEXT_PUBLIC_ADSENSE_CLIENT=ca-pub-9215848662981918` and the four `NEXT_PUBLIC_AD_SLOT_*`
+   ids above. These are read at build time, so redeploy after changing them. Check `/ads.txt`,
+   `/privacy` (it switches to the ads text by itself) and one results screen.
+   `NEXT_PUBLIC_ADS_TEST=1` marks requests as test traffic for a preview deploy; never set it in
+   production.
+
+### Still for the account owner
+
+- **US tax info** (Payments → Payments info → Manage settings → United States tax info):
+  fill in the W-8BEN as an Indian individual. Without it Google withholds up to 24% of any
+  earnings from US viewers.
+- **Payment method**: add the bank account once AdSense asks (earnings near the US$100
+  threshold). Identity verification also only opens at its threshold.
+- **Phone number** in the same settings page (optional, used for account recovery and payment
+  issues).
 
 Don't click your own ads, and don't ask anyone to: AdSense closes accounts for it.

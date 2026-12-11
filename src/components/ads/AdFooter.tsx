@@ -39,7 +39,22 @@ export function AdFooter() {
     }
   }, []);
 
-  const eligible = active && wide && !closed && (ADS_MODE === "mock" || !!AD_SLOTS.footer);
+  // Google had no ad for the bar (or the site isn't approved yet): give its space back for this
+  // page view rather than reserving 112px of nothing.
+  const [unfilled, setUnfilled] = useState(false);
+  const eligible = active && wide && !closed && !unfilled && (ADS_MODE === "mock" || !!AD_SLOTS.footer);
+
+  useEffect(() => {
+    if (!eligible || ADS_MODE !== "live") return;
+    const check = () => {
+      const ins = document.querySelector(".ad-foot ins.adsbygoogle");
+      if (ins?.getAttribute("data-ad-status") === "unfilled") setUnfilled(true);
+    };
+    const watch = new MutationObserver(check);
+    watch.observe(document.body, { subtree: true, attributes: true, attributeFilter: ["data-ad-status"] });
+    check();
+    return () => watch.disconnect();
+  }, [eligible]);
 
   useEffect(() => {
     const html = document.documentElement;
