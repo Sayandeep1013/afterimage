@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Fragment } from "react";
+import { AdSlot } from "@/components/ads/AdSlot";
 import { GAME_LOGIC } from "@/games/registry";
 import type { GameId } from "@/games/types";
 
@@ -117,24 +119,28 @@ export default function ScoringPage() {
       </p>
       <div className="mt-14 flex flex-col gap-14">
         {SECTIONS.map((s, i) => (
-          <section key={s.game} className="anim-rise" style={{ animationDelay: `${120 + i * 60}ms` }}>
-            <h2 className="flex items-center gap-3 text-[28px] tracking-[-0.045em]">
-              <span className="h-3 w-3 rounded-full" style={{ background: GAME_LOGIC[s.game].accent }} />
-              {s.game}
-            </h2>
-            <div className="mt-4 flex flex-col gap-3">
-              {s.body.map((p) => (
-                <p key={p} className="text-[16px] leading-[1.5] ink-72">
-                  {p}
-                </p>
-              ))}
-            </div>
-            <pre className="num mt-5 overflow-x-auto rounded-[16px] bg-panel p-5 text-[13px] leading-[1.7] ink-90 whitespace-pre-wrap">
-              {s.formula}
-            </pre>
-          </section>
+          <Fragment key={s.game}>
+            {i === 4 ? <AdSlot placement="page" /> : null}
+            <section className="anim-rise" style={{ animationDelay: `${120 + i * 60}ms` }}>
+              <h2 className="flex items-center gap-3 text-[28px] tracking-[-0.045em]">
+                <span className="h-3 w-3 rounded-full" style={{ background: GAME_LOGIC[s.game].accent }} />
+                {s.game}
+              </h2>
+              <div className="mt-4 flex flex-col gap-3">
+                {s.body.map((p) => (
+                  <p key={p} className="text-[16px] leading-[1.5] ink-72">
+                    {p}
+                  </p>
+                ))}
+              </div>
+              <pre className="num mt-5 overflow-x-auto rounded-[16px] bg-panel p-5 text-[13px] leading-[1.7] ink-90 whitespace-pre-wrap">
+                {s.formula}
+              </pre>
+            </section>
+          </Fragment>
         ))}
       </div>
+      <AdSlot placement="page" className="mt-16" />
     </main>
   );
 }

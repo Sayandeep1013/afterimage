@@ -42,7 +42,14 @@
   --sat: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
   --sab: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px));
   --stage-h: 760px;
+  /* the desktop stage fits the window, less the footer ad bar when one is reserved */
+  --stage-max-h: calc(100dvh - 108px - var(--ad-foot, 0px));
   color-scheme: dark;
+}
+
+/* set by AdFooter on large screens; stays for the whole visit so the stage never resizes mid-run */
+html[data-ad-foot] {
+  --ad-foot: 112px;
 }
 
 html,
@@ -60,7 +67,7 @@ body {
   letter-spacing: -0.015em;
   min-height: 100dvh;
   padding-top: var(--sat);
-  padding-bottom: var(--sab);
+  padding-bottom: calc(var(--sab) + var(--ad-foot, 0px));
 }
 
 ::selection {
@@ -239,4 +246,41 @@ button:disabled {
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
+}
+
+/* ───────────────────────── ads ───────────────────────── */
+/* sizes come from PLACEMENT_SIZES via --ad-m* (below 768px) and --ad-d* (from 768px) */
+.ad-box {
+  display: block;
+  width: var(--ad-mw);
+  max-width: 100%;
+  height: var(--ad-mh);
+}
+@media (min-width: 768px) {
+  .ad-box {
+    width: var(--ad-dw);
+    height: var(--ad-dh);
+    max-width: none;
+  }
+}
+.ad-foot {
+  height: var(--ad-foot, 112px);
+}
+.ad-mock {
+  display: flex;
+  height: 100%;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-radius: 12px;
+  color: rgb(244 243 239 / 0.56);
+  background: rgb(244 243 239 / 0.03);
+  box-shadow: inset 0 0 0 1px rgb(244 243 239 / 0.1);
+  transition: background-color var(--d-move) var(--ease), color var(--d-move) var(--ease);
+}
+.ad-mock-filled {
+  color: rgb(244 243 239 / 0.85);
+  background: repeating-linear-gradient(-45deg, rgb(244 243 239 / 0.07) 0 10px, rgb(244 243 239 / 0.03) 10px 20px);
 }

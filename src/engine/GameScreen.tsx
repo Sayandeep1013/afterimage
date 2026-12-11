@@ -14,6 +14,8 @@ import { CountUp, Seconds } from "@/components/CountUp";
 import { ModeSwitch } from "@/components/ModeSwitch";
 import { GameIcon } from "@/components/GameIcon";
 import { Leaderboard } from "@/components/Leaderboard";
+import { AdSlot } from "@/components/ads/AdSlot";
+import { noteRunFinished, requestBreak, setPlaying } from "@/lib/ads/client";
 import { Arrow, CircleButton, CloseIcon, Pill, PillLink, SubmitGlyph } from "@/components/ui";
 import { COUNTDOWN_STEP_MS, COUNTDOWN_WORDS, GHOST_MS, useRun, type RunState } from "./useRun";
 
@@ -70,6 +72,16 @@ export function GameScreen({
       : "light";
   const inkColor = ink === "dark" ? "#0a0a0a" : "#F4F3EF";
 
+  // Ads: nothing ad-related shows or loads from "start" until the results screen.
+  const playing = immersive && state.phase !== "results";
+  useEffect(() => {
+    setPlaying(playing);
+  }, [playing]);
+  useEffect(() => () => setPlaying(false), []);
+  useEffect(() => {
+    if (state.phase === "results") noteRunFinished();
+  }, [state.phase]);
+
   // Keyboard: Enter submits / advances, Escape quits.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -91,7 +103,7 @@ export function GameScreen({
         immersive
           ? "max-md:fixed max-md:inset-x-0 max-md:top-[var(--sat)] max-md:bottom-[var(--sab)] max-md:z-40"
           : "min-h-[calc(100dvh-76px)] md:min-h-0"
-      } md:h-[min(var(--stage-h),calc(100dvh-108px))]`}
+      } md:h-[min(var(--stage-h),var(--stage-max-h))]`}
       style={{ ["--overlay-ink" as string]: inkColor }}
     >
       {state.phase === "intro" ? (
@@ -583,7 +595,11 @@ function Results({ run, logic, ui, today, dailyQueue }: { run: RunApi; logic: Lo
             </Pill>
           ) : null}
           {state.kind !== "daily" ? (
-            <Pill size="lg" variant="quiet" onClick={() => void run.start(state.kind)}>
+            <Pill
+              size="lg"
+              variant="quiet"
+              onClick={() => void requestBreak({ kind: "again" }).then(() => run.start(state.kind))}
+            >
               again
             </Pill>
           ) : null}
@@ -607,6 +623,9 @@ function Results({ run, logic, ui, today, dailyQueue }: { run: RunApi; logic: Lo
         </p>
         <Leaderboard board={board} limit={10} refreshKey={done?.runId} compact />
       </div>
+
+      {/* after the count-up and the board, so the score lands first */}
+      <AdSlot placement="results" delayMs={2600} className="mt-8" />
     </div>
   );
 }

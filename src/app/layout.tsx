@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
 import { Nav } from "@/components/Nav";
+import { AdFooter } from "@/components/ads/AdFooter";
+import { AdsRuntime } from "@/components/ads/AdsRuntime";
 import { dailyDate } from "@/lib/daily";
 import "./globals.css";
 
@@ -33,6 +35,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <Nav today={dailyDate(new Date(), process.env.DAILY_TZ ?? "UTC")} />
         {children}
+        <AdFooter />
+        <AdsRuntime />
       </body>
     </html>
   );

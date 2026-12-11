@@ -5,6 +5,7 @@ import { useState } from "react";
 import { GameScreen } from "@/engine/GameScreen";
 import { GAME_LOGIC } from "@/games/registry";
 import type { GameId } from "@/games/types";
+import { requestBreak } from "@/lib/ads/client";
 
 export function DailyQueue({ games, today }: { games: GameId[]; today: string }) {
   const router = useRouter();
@@ -33,7 +34,9 @@ export function DailyQueue({ games, today }: { games: GameId[]; today: string })
           position: index + 1,
           size: games.length,
           next: next ? GAME_LOGIC[next].name : undefined,
-          onNext: () => {
+          onNext: async () => {
+            // at most one ad break per day in the queue, from the second game on (lib/ads/frequency)
+            await requestBreak({ kind: "daily-next", position: index + 1, today });
             if (next) {
               setIndex((i) => i + 1);
               window.scrollTo({ top: 0 });

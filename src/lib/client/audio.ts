@@ -21,8 +21,18 @@ function context(): AudioContext | null {
     master.gain.value = 0.9;
     master.connect(ctx.destination);
   }
-  if (ctx.state === "suspended") void ctx.resume();
+  if (ctx.state === "suspended" && !paused) void ctx.resume();
   return ctx;
+}
+
+let paused = false;
+
+/** Silences everything while an ad break plays (the ad has its own sound). */
+export function setAudioPaused(v: boolean): void {
+  paused = v;
+  if (!ctx) return;
+  if (v && ctx.state === "running") void ctx.suspend();
+  if (!v && ctx.state === "suspended") void ctx.resume();
 }
 
 /** Call from a user gesture (tap/click) so browsers allow audio later. */

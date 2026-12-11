@@ -1,5 +1,7 @@
 import { DailyAutoOpen, DailyBanner } from "@/components/DailyHub";
 import { HomeGrid } from "@/components/HomeGrid";
+import { AdSlot } from "@/components/ads/AdSlot";
+import { PrivacyChoices } from "@/components/ads/AdsRuntime";
 import { dailyDate } from "@/lib/daily";
 
 export const dynamic = "force-dynamic";
@@ -24,6 +26,7 @@ export default function Home() {
       <DailyBanner today={today} />
       <DailyAutoOpen today={today} />
       <HomeGrid />
+      <AdSlot placement="home" className="mt-16" />
       <footer className="mt-24 flex flex-wrap items-center gap-x-6 gap-y-2 text-[12px] ink-36">
         <span>afterimage · a personal game shelf</span>
         <a href="/scoring" className="hover:text-ink">
@@ -38,6 +41,7 @@ export default function Home() {
         <a href="/privacy" className="hover:text-ink">
           privacy
         </a>
+        <PrivacyChoices className="hover:text-ink" />
       </footer>
     </main>
   );

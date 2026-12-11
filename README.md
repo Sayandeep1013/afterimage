@@ -38,6 +38,7 @@ It is a separate project with its own name, visual design, typeface, palette, so
 - **Leaderboards** for each game and mode, the daily, and each challenge, signed with 1 to 3 initials.
 - **Stats** for your device: best and average per game, daily streak, recent runs.
 - **No accounts.** The browser keeps a random device id and your initials, nothing else.
+- **Optional ads on the website** (Google AdSense), off by default. They never show during a run, and never in the app ([`docs/ads.md`](docs/ads.md)).
 
 ![The ten game cards, each with its own accent colour, glyph, one-line pitch, and play and daily buttons. Hovering the color card makes a cyan afterimage glow behind its red disc.](docs/images/home-grid.png)
 
@@ -189,6 +190,7 @@ The full spec, including design tokens, is in [`docs/design.md`](docs/design.md)
 | tests | Vitest for every game's targets and scoring, sessions, dailies, share-image parameters, the file store and its stats, and the migration's game list |
 | CI | GitHub Actions: install, `next typegen`, typecheck, tests, build; a second workflow builds the Android APK and Play bundle |
 | Android | Capacitor 8 shell around the live site ([`docs/android.md`](docs/android.md)) |
+| ads | Google AdSense on the website only, off unless `NEXT_PUBLIC_ADS` is set; a `mock` mode for local checks ([`docs/ads.md`](docs/ads.md)) |
 
 The app only talks to the database from server route handlers, as a dedicated role called `afterimage_app` that can read and insert runs and challenges and do nothing else ([`0002_app_role.sql`](supabase/migrations/0002_app_role.sql)). Row-level security is on, and the public `anon` and `authenticated` roles have no access at all.
 
