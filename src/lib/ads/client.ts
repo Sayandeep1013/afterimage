@@ -145,6 +145,30 @@ export function fillSlot(): void {
   }
 }
 
+/**
+ * True once Google's consent tool is on the page. It only loads where consent rules apply
+ * (EEA, UK, Switzerland), so elsewhere a "privacy choices" button would do nothing and is
+ * left out. US state visitors get Google's own "Do not sell or share" link instead.
+ */
+export function useConsentChoicesAvailable(): boolean {
+  const [available, setAvailable] = useState(ADS_MODE === "mock");
+  useEffect(() => {
+    if (ADS_MODE !== "live") return;
+    const ready = () => typeof window.googlefc?.showRevocationMessage === "function";
+    if (ready()) {
+      setAvailable(true);
+      return;
+    }
+    let tries = 0;
+    const poll = window.setInterval(() => {
+      if (ready()) setAvailable(true);
+      if (ready() || ++tries >= 30) window.clearInterval(poll);
+    }, 1000);
+    return () => window.clearInterval(poll);
+  }, []);
+  return available;
+}
+
 /** Reopens Google's consent message (the "privacy choices" link). */
 export function showConsentChoices(): void {
   if (ADS_MODE === "mock") {

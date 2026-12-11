@@ -71,13 +71,16 @@ press "again" to see the mock ad break. `/?consent` opens the mock consent messa
      until Google approves it (days to a few weeks). Until then slots come back unfilled and
      hide themselves (`data-ad-status="unfilled"`); nothing is earned.
 2. **H5 Games Ads.** The ad breaks only serve once Google enables H5 Games Ads (the Ad
-   Placement API) for the account; it is applied for separately. Until then `adBreak` shows
+   Placement API) for the account. It needs an approved AdSense account first, then an
+   application at `https://adsense.google.com/start/h5-beta/` (signed in as the agency account). Until then `adBreak` shows
    nothing and the game carries on after at most 2.5 s.
 3. **Consent messages** (done 2026-12-11). AdSense → Privacy & messaging: "Afterimage –
    European regulations" (Consent, Do not consent and Manage options buttons; 198 common ad
    partners) and "Afterimage – US states" (opt-out link), both published for nofilterr.in with
    site name Afterimage, privacy policy `https://afterimage.nofilterr.in/privacy` and the logo.
-   They come with the AdSense tag; no code change. "Privacy choices" reopens them.
+   They come with the AdSense tag; no code change. "Privacy choices" reopens the European one;
+   it only appears where Google's consent tool loaded (EEA, UK, Switzerland), since elsewhere
+   there is nothing to reopen. US state visitors get Google's own opt-out link.
 4. **Ad units** (done 2026-12-11). AdSense → Ads → By ad unit → Display ads:
 
    | placement | AdSense unit | slot id | size the code asks for |

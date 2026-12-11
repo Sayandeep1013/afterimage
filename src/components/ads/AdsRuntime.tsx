@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { ADS_MODE } from "@/lib/ads/config";
-import { loadAdsense, MOCK_BREAK_EVENT, MOCK_CONSENT_EVENT, showConsentChoices, useAdsActive } from "@/lib/ads/client";
+import { loadAdsense, MOCK_BREAK_EVENT, MOCK_CONSENT_EVENT, showConsentChoices, useAdsActive, useConsentChoicesAvailable } from "@/lib/ads/client";
 import { Pill } from "@/components/ui";
 
 /**
@@ -113,7 +113,8 @@ function MockConsent() {
 /** The footer link that reopens the consent message. Only shown when ads are on. */
 export function PrivacyChoices({ className = "" }: { className?: string }) {
   const active = useAdsActive();
-  if (!active) return null;
+  const available = useConsentChoicesAvailable();
+  if (!active || !available) return null;
   return (
     <button type="button" onClick={showConsentChoices} className={className}>
       privacy choices
