@@ -8,6 +8,7 @@ import type { StatsGame, StatsResponse } from "@/lib/api-types";
 import { api } from "@/lib/client/api";
 import { getDeviceId } from "@/lib/client/device";
 import { GameIcon } from "./GameIcon";
+import { AdSlot } from "./ads/AdSlot";
 
 function addDays(iso: string, delta: number): string {
   const [y, m, d] = iso.split("-").map(Number);
@@ -99,6 +100,8 @@ export function StatsView({ today }: { today: string }) {
           );
         })}
       </div>
+
+      <AdSlot placement="page" className="mt-8" />
 
       <section className="anim-rise mt-6">
         <h2 className="tracked mb-3 text-[12px] ink-36">recent</h2>
