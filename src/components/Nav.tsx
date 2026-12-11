@@ -1,40 +1,51 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
-import { GAME_ORDER } from "@/games/registry";
+import { useCallback, useEffect, useState } from "react";
 import { isMuted, setMuted } from "@/lib/client/device";
 import { sfx, unlockAudio } from "@/lib/client/audio";
+import { DAILY_EVENT, DailyModal } from "./DailyHub";
 import { Wordmark } from "./Wordmark";
 
-export function Nav() {
+export function Nav({ today }: { today: string }) {
   const path = usePathname();
   const [muted, setMutedState] = useState(false);
+  const [dailyOpen, setDailyOpen] = useState(false);
   useEffect(() => setMutedState(isMuted()), []);
 
+  // anything on the page can open the daily popup (see openDaily)
+  useEffect(() => {
+    const open = () => setDailyOpen(true);
+    window.addEventListener(DAILY_EVENT, open);
+    return () => window.removeEventListener(DAILY_EVENT, open);
+  }, []);
+  // a route change (e.g. starting the dailies) closes it
+  useEffect(() => setDailyOpen(false), [path]);
+  const close = useCallback(() => setDailyOpen(false), []);
+
+  const onDaily = path.startsWith("/daily");
   return (
     <header className="relative z-20 mx-auto flex h-[76px] w-full max-w-[1040px] items-center gap-6 px-6 md:px-8">
       <Link href="/" aria-label="afterimage home" className="pressable">
         <Wordmark />
       </Link>
-      <nav className="hidden items-center gap-3 md:flex lg:gap-5" aria-label="games">
-        {GAME_ORDER.map((game) => {
-          const href = `/${game}`;
-          const active = path === href;
-          return (
-            <Link
-              key={game}
-              href={href}
-              aria-current={active ? "page" : undefined}
-              className={`relative text-[13.5px] transition-colors duration-200 ${active ? "text-ink" : "ink-56 hover:text-ink"}`}
-            >
-              {game}
-              {active ? <span className="absolute -bottom-1.5 left-0 h-px w-full bg-ink" /> : null}
-            </Link>
-          );
-        })}
-      </nav>
       <div className="ml-auto flex items-center gap-2">
+        <button
+          onClick={() => {
+            unlockAudio();
+            sfx.tap();
+            setDailyOpen(true);
+          }}
+          aria-haspopup="dialog"
+          aria-expanded={dailyOpen}
+          className={`pressable inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-[13px] ${onDaily ? "bg-ink/12 text-ink" : "ink-72 hover:bg-ink/8"}`}
+        >
+          <span className="relative inline-flex h-2 w-2">
+            <span className="absolute inset-0 rounded-full bg-good opacity-60 blur-[2px]" />
+            <span className="relative h-2 w-2 rounded-full bg-good" />
+          </span>
+          daily
+        </button>
         <Link
           href="/stats"
           className={`pressable rounded-full px-3.5 py-2 text-[13px] ${path === "/stats" ? "bg-ink/12 text-ink" : "ink-72 hover:bg-ink/8"}`}
@@ -58,6 +69,7 @@ export function Nav() {
           <SpeakerIcon muted={muted} />
         </button>
       </div>
+      <DailyModal today={today} open={dailyOpen} onClose={close} />
     </header>
   );
 }

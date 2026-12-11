@@ -5,14 +5,16 @@ import { SOUND_LINES } from "./copy";
 /**
  * sound: hear a pure tone, lose it, retune a live tone to match it.
  *
- * Scoring works on the ERB-rate scale (equivalent rectangular bandwidths),
- * which tracks how the ear spaces pitches better than raw hertz. The distance is
- * normalised by a fixed span (so a semitone costs the same in every mode; harder
- * modes are harder through shorter tones and wider ranges), then fed through two
- * Gaussians: a narrow one that rewards precision and a wide, low one that keeps
- * "right register, wrong note" from scoring zero.
+ * Scoring works in semitones (the musical distance between the two pitches), so
+ * the same interval costs the same at every height and in every mode; harder modes
+ * are harder through shorter tones and wider ranges.
  *
- * Calibration at 440 Hz: quarter tone ≈ 8.8 · semitone ≈ 6.0 · whole tone ≈ 3.3.
+ * The curve is a stretched exponential: steep near zero, so every step closer pays,
+ * with a long tail, so "close but not quite" still scores well. Nothing short of a near
+ * match reaches 10, and a miss of an octave or more is worth very little.
+ *
+ * At 440 Hz: 10 Hz off ≈ 8.9 · 20 Hz ≈ 8.2 · a semitone (≈26 Hz) ≈ 7.8 ·
+ * 50 Hz ≈ 6.5 · 100 Hz ≈ 5.0 · an octave ≈ 1.6
  */
 
 export type SoundTarget = { hz: number };
@@ -29,20 +31,18 @@ const INPUT_MS: Record<Mode, number | null> = { easy: null, hard: null, brutal: 
 
 /** Targets sit in the middle 80% of the range (in log space), away from the edges. */
 const TARGET_MARGIN = 0.1;
-/** The starting pick is at least this far from the target, as a fraction of the log range. */
-const START_MIN_GAP = 0.25;
-const START_MAX_GAP = 0.55;
+/**
+ * The starting pick is at least this far from the target, as a fraction of the log range:
+ * far enough (16+ semitones on easy) that submitting without moving scores under 1.
+ */
+const START_MIN_GAP = 0.42;
+const START_MAX_GAP = 0.6;
 /** Starting picks stay this far inside the range ends. */
 const START_EDGE = 0.02;
 
 /** Anything a browser oscillator can plausibly produce and an ear can hear. */
 const PICK_MIN_HZ = 20;
 const PICK_MAX_HZ = 20000;
-
-/** ERB-rate (Glasberg & Moore): number of ERBs below frequency f. */
-export function erbRate(hz: number): number {
-  return 21.4 * Math.log10(1 + 0.00437 * hz);
-}
 
 /** Position of a frequency within the mode's range on a log scale, 0 (low) … 1 (high). */
 export function logPos(hz: number, mode: Mode): number {
@@ -61,14 +61,15 @@ export function semitonesBetween(targetHz: number, pickHz: number): number {
   return 12 * Math.log2(pickHz / targetHz);
 }
 
-/** ERB span used to normalise distances (≈ the easy range, 110–1100 Hz). */
-const ERB_SPAN = 12.7;
+/** Semitones at which the score falls to 10/e (≈ 3.7) before stretching. */
+export const SOUND_SCALE_ST = 5.73;
+/** Below 1 the peak sharpens and the tail lengthens. */
+export const SOUND_SHAPE = 0.8;
 
 export function scoreSound(target: SoundTarget, pick: SoundPick, _mode?: Mode): number {
   if (!(pick.hz > 0) || !(target.hz > 0)) return 0;
-  const d = Math.abs(erbRate(target.hz) - erbRate(pick.hz)) / ERB_SPAN;
-  const d2 = d * d;
-  const s = Math.max(10 * Math.exp(-650 * d2), 4 * Math.exp(-60 * d2));
+  const st = Math.abs(semitonesBetween(target.hz, pick.hz));
+  const s = 10 * Math.exp(-Math.pow(st / SOUND_SCALE_ST, SOUND_SHAPE));
   return round2(clamp(s, 0, 10));
 }
 

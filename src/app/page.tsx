@@ -1,3 +1,4 @@
+import { DailyAutoOpen, DailyBanner } from "@/components/DailyHub";
 import { HomeGrid } from "@/components/HomeGrid";
 import { dailyDate } from "@/lib/daily";
 
@@ -17,17 +18,25 @@ export default function Home() {
         </h1>
         <p className="anim-rise mt-7 max-w-[440px] text-[17px] leading-[1.4] ink-56" style={{ animationDelay: "80ms" }}>
           short games about perception and memory. five rounds,
-          out of fifty.
+          out of fifty. a fresh daily for every game.
         </p>
       </section>
-      <HomeGrid today={today} />
+      <DailyBanner today={today} />
+      <DailyAutoOpen today={today} />
+      <HomeGrid />
       <footer className="mt-24 flex flex-wrap items-center gap-x-6 gap-y-2 text-[12px] ink-36">
         <span>afterimage · a personal game shelf</span>
         <a href="/scoring" className="hover:text-ink">
           how scoring works
         </a>
+        <a href="/daily" className="hover:text-ink">
+          daily
+        </a>
         <a href="/stats" className="hover:text-ink">
           your stats
+        </a>
+        <a href="/privacy" className="hover:text-ink">
+          privacy
         </a>
       </footer>
     </main>

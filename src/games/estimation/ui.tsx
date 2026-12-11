@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { MAX_POSITION } from "./score";
+import { ANSWER_COLOR, MISS_COLOR, isHit, yoursColor } from "../marks";
 
 export const INK = "var(--color-ink)";
 
@@ -39,9 +40,11 @@ export function EstimateReveal({ children, scoreSlot }: { children: ReactNode; s
 }
 
 /** A key under a reveal: which mark is the answer and which is yours, with values. */
-export function Legend({ items, note }: {
-  items: { swatch: ReactNode; label: string; value: string }[];
+export function Legend({ items, note, noteColor }: {
+  items: { swatch: ReactNode; label: string; value: string; color?: string }[];
   note?: string;
+  /** colour of the note (the size of the miss), usually your mark's verdict colour */
+  noteColor?: string;
 }) {
   return (
     <div className="mt-3">
@@ -49,12 +52,35 @@ export function Legend({ items, note }: {
         {items.map((item) => (
           <span key={item.label} className="inline-flex items-center gap-2">
             {item.swatch}
-            <span className="ink-72">{item.label}</span> <span className="num">{item.value}</span>
+            <span style={{ color: item.color }} className={item.color ? undefined : "ink-72"}>{item.label}</span>{" "}
+            <span className="num">{item.value}</span>
           </span>
         ))}
       </div>
-      {note ? <p className="num mt-1.5 text-[12px] ink-56">{note}</p> : null}
+      {note ? <p className="num mt-1.5 text-[12.5px]" style={{ color: noteColor, opacity: noteColor ? 1 : 0.56 }}>{note}</p> : null}
     </div>
+  );
+}
+
+/** The standard two-entry key: a dashed green answer and your solid mark in its verdict colour. */
+export function AnswerKey({ answer, yours, score, note, vertical, answerLabel = "answer" }: {
+  answer: string;
+  yours: string;
+  score: number;
+  note?: string;
+  vertical?: boolean;
+  answerLabel?: string;
+}) {
+  const mine = yoursColor(score);
+  return (
+    <Legend
+      items={[
+        { swatch: <LineSwatch color={ANSWER_COLOR} dashed vertical={vertical} />, label: answerLabel, value: answer, color: ANSWER_COLOR },
+        { swatch: <LineSwatch color={mine} vertical={vertical} />, label: "you", value: yours, color: mine },
+      ]}
+      note={note}
+      noteColor={isHit(score) ? ANSWER_COLOR : MISS_COLOR}
+    />
   );
 }
 
@@ -71,19 +97,33 @@ export function LineSwatch({ color, dashed, vertical }: { color: string; dashed?
   );
 }
 
-export function EstimateComparison({ originalLabel, original, pick, error }: {
-  originalLabel: string;
+/** A word on a dark chip, so labels stay legible over lines and fills. */
+export function MarkTag({ children, color }: { children: ReactNode; color: string }) {
+  return (
+    <span
+      className="num inline-flex items-center rounded-full px-1.5 py-[1px] text-[11px] leading-[1.35] whitespace-nowrap"
+      style={{ color, background: "rgb(0 0 0 / 0.72)", boxShadow: `0 0 0 1px ${color}55` }}
+    >
+      {children}
+    </span>
+  );
+}
+
+export function EstimateComparison({ originalLabel = "answer", original, pick, error, score }: {
+  originalLabel?: string;
   original: string;
   pick: string;
   error: string;
+  score: number;
 }) {
+  const mine = yoursColor(score);
   return (
     <div className="mt-3">
       <div className="flex flex-wrap gap-x-5 gap-y-1 text-[13px]">
-        <span><span className="ink-56">{originalLabel}</span> <span className="num">{original}</span></span>
-        <span><span className="ink-56">yours</span> <span className="num">{pick}</span></span>
+        <span><span style={{ color: ANSWER_COLOR }}>{originalLabel}</span> <span className="num">{original}</span></span>
+        <span><span style={{ color: mine }}>you</span> <span className="num">{pick}</span></span>
       </div>
-      <p className="num mt-1 text-[12px] ink-56">{error}</p>
+      <p className="num mt-1 text-[12.5px]" style={{ color: mine }}>{error}</p>
     </div>
   );
 }

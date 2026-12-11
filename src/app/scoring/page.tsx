@@ -20,11 +20,11 @@ const SECTIONS: { game: GameId; body: string[]; formula: string }[] = [
   {
     game: "sound",
     body: [
-      "pitch distance is measured on the ERB-rate scale, which spaces frequencies the way the inner ear does: equal steps sound like equal steps, from bass to treble.",
-      "a sharp peak rewards near-perfect matches; a wide, low shoulder gives partial credit for being in the right register. a semitone costs the same in every mode: harder modes just play shorter tones over a wider range.",
+      "pitch distance is measured in semitones, the musical step between two notes. the same interval costs the same low or high, and in every mode: harder modes just play shorter tones over a wider range.",
+      "the curve is steep near the answer, so every step closer pays, and it has a long tail, so being close but not exact still scores well. only a near-perfect match gets 10.",
     ],
     formula:
-      "d = |ERB(target) − ERB(yours)| / 12.7\nscore = max(10·e^(−650·d²), 4·e^(−60·d²))\n≈ 8.8 a quarter tone off · 6.0 a semitone · 3.3 a whole tone",
+      "st = |12 · log2(yours / target)|\nscore = 10 · e^(−(st / 5.73)^0.8)\nat 440 Hz: 10 Hz off ≈ 8.9 · 20 Hz ≈ 8.2 · 50 Hz ≈ 6.6 · 100 Hz ≈ 5.0 · an octave ≈ 1.6",
   },
   {
     game: "time",
@@ -45,6 +45,7 @@ const SECTIONS: { game: GameId; body: string[]; formula: string }[] = [
     game: "split",
     body: [
       "the game measures the gap between the two fills in percentage points. the same miss costs the same in either direction. a miss of 5 points scores 8.41.",
+      "the bar you answer on is a different size and in a different place from the one you saw, and on harder modes it may stand upright or fill from the far end. only the proportion counts.",
     ],
     formula: "gap = |original fill % − your fill %|\nscore = 10 · e^(−(gap / 12)²)",
   },
@@ -82,6 +83,27 @@ const SECTIONS: { game: GameId; body: string[]; formula: string }[] = [
       "the game compares the full anticlockwise sweeps. a 270° target and a 90° pick are 180° apart in sweep size. a 25° miss scores 3.68.",
     ],
     formula: "score = 10 · e^(−(difference in degrees / 25)²)",
+  },
+  {
+    game: "spot",
+    body: [
+      "your dot and the real one are compared by where they sit inside the frame, as percentages of its width and height, so the frame's new size and place don't matter. a miss of 5 points across scores 8.13.",
+    ],
+    formula: "gap = distance in percentage points of the frame\nscore = 10 · e^(−(gap / 11)²)",
+  },
+  {
+    game: "size",
+    body: [
+      "sizes are compared as a ratio, so 10% too big costs about the same as 10% too small, whether the shape was tiny or huge. where you draw it doesn't count, only how big.",
+    ],
+    formula: "error = |ln(yours / original)|\nscore = 10 · e^(−16 · error²)\n≈ 8.7 at 10% off · 5.9 at 20% · 2.4 at 35%",
+  },
+  {
+    game: "tempo",
+    body: [
+      "your tempo comes from the median gap between your taps (the latest twelve), so one stray tap doesn't sink you. it's compared to the original as a ratio: rushing and dragging by the same share cost the same. fewer than four taps scores zero.",
+    ],
+    formula: "bpm = 60000 / median tap gap (ms)\nerror = |ln(yours / original)|\nscore = 10 · e^(−45 · error²)\n≈ 9.0 at 5% off · 6.6 at 10% · 2.6 at 20%",
   },
 ];
 

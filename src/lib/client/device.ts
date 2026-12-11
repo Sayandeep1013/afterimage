@@ -71,3 +71,29 @@ export function getDailyRecord(game: string, date: string): DailyRecord | null {
 export function setDailyRecord(game: string, date: string, rec: DailyRecord): void {
   safeSet(`${DAILY_PREFIX}${game}.${date}`, JSON.stringify(rec));
 }
+
+const DAILY_PICK_KEY = "afterimage.dailyPick";
+const DAILY_SEEN_KEY = "afterimage.dailySeen";
+
+/** The games the player last chose to play as dailies (null: never chosen, so all of them). */
+export function getDailyPick(): string[] | null {
+  const raw = safeGet(DAILY_PICK_KEY);
+  if (!raw) return null;
+  try {
+    const v: unknown = JSON.parse(raw);
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : null;
+  } catch {
+    return null;
+  }
+}
+export function setDailyPick(games: readonly string[]): void {
+  safeSet(DAILY_PICK_KEY, JSON.stringify(games));
+}
+
+/** The daily date on which the daily popup last opened by itself. */
+export function getDailySeen(): string | null {
+  return safeGet(DAILY_SEEN_KEY);
+}
+export function setDailySeen(date: string): void {
+  safeSet(DAILY_SEEN_KEY, date);
+}

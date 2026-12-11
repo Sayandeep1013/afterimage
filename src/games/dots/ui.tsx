@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { EstimateComparison, EstimateReveal } from "../estimation/ui";
+import { ANSWER_COLOR, yoursColor } from "../marks";
 import type { GameUI, GhostProps, InputProps, RevealProps, StimulusProps, TileProps } from "../types";
 import { DOTS_ACCENT, MAX_DOT_GUESS, type Dot } from "./logic";
 
@@ -77,7 +78,7 @@ function Input({ pick, setPick, submit, disabled }: InputProps<Dot[], number>) {
   );
 }
 
-function Reveal({ target, pick, scoreSlot }: RevealProps<Dot[], number>) {
+function Reveal({ target, pick, score, scoreSlot }: RevealProps<Dot[], number>) {
   const gap = Math.abs(pick - target.length);
   return (
     <EstimateReveal scoreSlot={scoreSlot}>
@@ -85,7 +86,7 @@ function Reveal({ target, pick, scoreSlot }: RevealProps<Dot[], number>) {
         <Field dots={target} />
       </div>
       <EstimateComparison
-        originalLabel="actual"
+        score={score}
         original={String(target.length)}
         pick={String(pick)}
         error={gap === 0 ? "exact count" : `${gap} ${gap === 1 ? "dot" : "dots"} off`}
@@ -94,11 +95,15 @@ function Reveal({ target, pick, scoreSlot }: RevealProps<Dot[], number>) {
   );
 }
 
-function Tile({ target, pick }: TileProps<Dot[], number>) {
+function Tile({ target, pick, score }: TileProps<Dot[], number>) {
   return (
     <div className="flex h-full flex-col items-center justify-center bg-black" aria-hidden>
       <div className="min-h-0 w-3/4 flex-1"><Field dots={target} /></div>
-      <span className="num pb-1 text-[10px] ink-72">{target.length} / {pick}</span>
+      <span className="num pb-1 text-[10px]">
+        <span style={{ color: ANSWER_COLOR }}>{target.length}</span>
+        <span className="ink-36"> / </span>
+        <span style={{ color: yoursColor(score) }}>{pick}</span>
+      </span>
     </div>
   );
 }

@@ -1,13 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { MODES, ROUNDS } from "../types";
-import { SOUND_RANGE, erbRate, logPos, scoreSound, semitonesBetween, soundLogic } from "./logic";
+import { SOUND_RANGE, logPos, scoreSound, semitonesBetween, soundLogic } from "./logic";
 
 const SEEDS = ["alpha", "daily:sound:2026-12-06", "0f3a9c51d2e47b8a", ""];
-
-/** inverse of erbRate */
-function fromErb(e: number): number {
-  return (Math.pow(10, e / 21.4) - 1) / 0.00437;
-}
 
 describe("sound scoring", () => {
   it("scores an exact match as 10", () => {
@@ -30,13 +25,12 @@ describe("sound scoring", () => {
     }
   });
 
-  it("treats the same ERB distance above and below the target alike", () => {
-    const e = erbRate(440);
+  it("treats the same interval above and below the target alike", () => {
     for (const mode of MODES) {
-      for (const delta of [0.05, 0.2, 0.6, 1.5]) {
-        const up = scoreSound({ hz: 440 }, { hz: fromErb(e + delta) }, mode);
-        const down = scoreSound({ hz: 440 }, { hz: fromErb(e - delta) }, mode);
-        expect(up).toBeCloseTo(down, 2);
+      for (const semis of [0.25, 1, 3, 7]) {
+        const up = scoreSound({ hz: 440 }, { hz: 440 * Math.pow(2, semis / 12) }, mode);
+        const down = scoreSound({ hz: 440 }, { hz: 440 * Math.pow(2, -semis / 12) }, mode);
+        expect(up).toBe(down);
       }
     }
   });
@@ -62,22 +56,29 @@ describe("sound scoring", () => {
   });
 
   it("lands where the curve says it should", () => {
-    const halfStep = 440 * Math.pow(2, 1 / 24); // a quarter tone sharp
-    const s1 = scoreSound({ hz: 440 }, { hz: halfStep }, "easy");
-    expect(s1).toBeGreaterThan(8.3);
-    expect(s1).toBeLessThan(9.3);
-    // a full semitone out is middling
-    const s2 = scoreSound({ hz: 440 }, { hz: 440 * Math.pow(2, 1 / 12) }, "easy");
-    expect(s2).toBeGreaterThan(5.4);
-    expect(s2).toBeLessThan(6.6);
-    // a whole tone sits on the wide, low shoulder
-    const s3 = scoreSound({ hz: 440 }, { hz: 440 * Math.pow(2, 2 / 12) }, "easy");
-    expect(s3).toBeGreaterThan(2.8);
-    expect(s3).toBeLessThan(3.8);
+    const at = (hz: number) => scoreSound({ hz: 440 }, { hz }, "easy");
+    // 10 or 20 Hz off is good, but not perfect
+    expect(at(450)).toBeGreaterThan(8.6);
+    expect(at(450)).toBeLessThan(9.2);
+    expect(at(460)).toBeGreaterThan(7.9);
+    expect(at(460)).toBeLessThan(8.5);
+    // a semitone out still scores well
+    expect(at(440 * Math.pow(2, 1 / 12))).toBeGreaterThan(7.5);
+    // 50 Hz off is rewarded, not punished
+    expect(at(490)).toBeGreaterThan(6.2);
+    expect(at(490)).toBeLessThan(7);
+    expect(at(390)).toBeGreaterThan(5.8);
+    // 100 Hz off is about half
+    expect(at(540)).toBeGreaterThan(4.6);
+    expect(at(540)).toBeLessThan(5.4);
+    // closer always pays: 50 off beats 100 off beats 500 off by a wide margin
+    expect(at(490) - at(540)).toBeGreaterThan(1);
+    expect(at(540) - at(940)).toBeGreaterThan(3);
+    expect(at(940)).toBeLessThan(2);
     // the same interval costs the same in every mode
     expect(scoreSound({ hz: 440 }, { hz: 466 }, "brutal")).toBe(scoreSound({ hz: 440 }, { hz: 466 }, "easy"));
-    // three octaves out is nothing
-    expect(scoreSound({ hz: 110 }, { hz: 880 }, "easy")).toBe(0);
+    // three octaves out is next to nothing
+    expect(scoreSound({ hz: 110 }, { hz: 880 }, "easy")).toBeLessThan(0.2);
   });
 
   it("stays within 0–10 with at most 2 decimals", () => {
@@ -136,7 +137,7 @@ describe("sound targets", () => {
           expect(p).toEqual(soundLogic.initialPick(seed, round, t, mode));
           expect(p.hz).toBeGreaterThanOrEqual(lo);
           expect(p.hz).toBeLessThanOrEqual(hi);
-          expect(Math.abs(logPos(p.hz, mode) - logPos(t.hz, mode))).toBeGreaterThanOrEqual(0.25 - 1e-3);
+          expect(Math.abs(logPos(p.hz, mode) - logPos(t.hz, mode))).toBeGreaterThanOrEqual(0.42 - 1e-3);
           expect(soundLogic.score(t, p, mode)).toBeLessThan(1);
         });
       }

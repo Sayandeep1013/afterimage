@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type PointerEvent, type ReactNode } from "react";
 import { clamp } from "@/lib/rng";
 import type { GameUI, GhostProps, InputProps, RevealProps, StimulusProps, TileProps } from "../types";
+import { ANSWER_COLOR, yoursColor } from "../marks";
 import {
   MAX_PICK_MS,
   describeDelta,
@@ -276,15 +277,15 @@ function Bar({ label, ms, scaleMs, color, delayMs }: { label: string; ms: number
   );
 }
 
-function Reveal({ target, pick, scoreSlot }: RevealProps<TimeTarget, TimePick>) {
+function Reveal({ target, pick, score, scoreSlot }: RevealProps<TimeTarget, TimePick>) {
   const scaleMs = Math.max(target.ms, pick.ms) * 1.06;
   const ratio = target.ms > 0 ? pick.ms / target.ms : 0;
   return (
     <div className="absolute inset-0 bg-black text-ink">
       <div className="absolute inset-x-6 top-[13%] flex flex-col gap-4" style={{ animation: "tile-in 500ms var(--ease) both" }}>
         <p className="text-[12px] ink-56">how long each light stayed on</p>
-        <Bar label="original" ms={target.ms} scaleMs={scaleMs} color={ACCENT} delayMs={250} />
-        <Bar label="yours" ms={pick.ms} scaleMs={scaleMs} color={YOURS} delayMs={250} />
+        <Bar label="answer" ms={target.ms} scaleMs={scaleMs} color={ANSWER_COLOR} delayMs={250} />
+        <Bar label="you" ms={pick.ms} scaleMs={scaleMs} color={yoursColor(score)} delayMs={250} />
         <p className="num text-[12.5px] ink-72">
           {describeDelta(target.ms, pick.ms)}
           <span className="ink-56"> · {ratio > 1 ? "you held too long" : ratio < 1 ? "you let go early" : "on the dot"}</span>
@@ -296,13 +297,13 @@ function Reveal({ target, pick, scoreSlot }: RevealProps<TimeTarget, TimePick>) 
 }
 
 /* ───────── tile: the two durations as bars ───────── */
-function Tile({ target, pick }: TileProps<TimeTarget, TimePick>) {
+function Tile({ target, pick, score }: TileProps<TimeTarget, TimePick>) {
   const scale = Math.max(target.ms, pick?.ms ?? 0) * 1.05;
   const w = (ms: number) => (40 * ms) / scale;
   return (
     <svg viewBox="0 0 56 56" className="block h-full w-full" style={{ background: "#000" }} aria-hidden>
-      <rect x="8" y="19" width={w(target.ms)} height="6" rx="3" fill={ACCENT} />
-      {pick ? <rect x="8" y="31" width={w(pick.ms)} height="6" rx="3" fill={YOURS} fillOpacity="0.9" /> : null}
+      <rect x="8" y="19" width={w(target.ms)} height="6" rx="3" fill={ANSWER_COLOR} />
+      {pick ? <rect x="8" y="31" width={w(pick.ms)} height="6" rx="3" fill={yoursColor(score)} fillOpacity="0.9" /> : null}
     </svg>
   );
 }

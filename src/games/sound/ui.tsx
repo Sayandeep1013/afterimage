@@ -12,6 +12,7 @@ import { clamp } from "@/lib/rng";
 import { startTone, type ToneHandle } from "@/lib/client/audio";
 import { CircleButton } from "@/components/ui";
 import type { GameUI, GhostProps, InputProps, Mode, RevealProps, StimulusProps, TileProps } from "../types";
+import { ANSWER_COLOR, isHit, yoursColor } from "../marks";
 import {
   SOUND_RANGE,
   describeHz,
@@ -521,6 +522,12 @@ function PitchRuler({ hz, mode, active }: { hz: number; mode: Mode; active: bool
 
 /* ───────── reveal: the two waves, stacked ───────── */
 
+/** "12 Hz off" */
+function describeHzGap(targetHz: number, pickHz: number): string {
+  const gap = Math.round(Math.abs(pickHz - targetHz));
+  return gap === 0 ? "same hertz" : `${gap} Hz off`;
+}
+
 /** "+1.3 semitones", "−40 cents", "dead on" */
 function describeInterval(st: number): string {
   const cents = Math.round(st * 100);
@@ -531,27 +538,30 @@ function describeInterval(st: number): string {
   return `${sign}${n} ${n === "1.0" ? "semitone" : "semitones"}`;
 }
 
-function Reveal({ target, pick, scoreSlot }: RevealProps<SoundTarget, SoundPick>) {
+function Reveal({ target, pick, score, scoreSlot }: RevealProps<SoundTarget, SoundPick>) {
   const blip = useBlip();
-  const [which, setWhich] = useState<"original" | "yours" | null>(null);
+  const [which, setWhich] = useState<"answer" | "you" | null>(null);
   const st = semitonesBetween(target.hz, pick.hz);
-  const play = (w: "original" | "yours") => {
+  const mine = yoursColor(score);
+  const play = (w: "answer" | "you") => {
     setWhich(w);
-    blip.play(w === "original" ? target.hz : pick.hz, 1100);
+    blip.play(w === "answer" ? target.hz : pick.hz, 1100);
   };
   const playing = blip.on ? which : null;
 
   return (
     <div className="absolute inset-0 bg-black text-ink">
       <div className="absolute inset-x-0 top-[11%] flex flex-col gap-3" style={{ animation: "rise 520ms var(--ease) both" }}>
-        <WaveRow label="original" hz={target.hz} color={ACCENT} playing={playing === "original"} onPlay={() => play("original")} />
-        <WaveRow label="yours" hz={pick.hz} color={INK} playing={playing === "yours"} onPlay={() => play("yours")} />
+        <WaveRow label="answer" hz={target.hz} color={ANSWER_COLOR} playing={playing === "answer"} onPlay={() => play("answer")} />
+        <WaveRow label="you" hz={pick.hz} color={mine} playing={playing === "you"} onPlay={() => play("you")} />
       </div>
       <div className="absolute right-6 bottom-[96px] left-6">{scoreSlot}</div>
       <p className="absolute bottom-9 left-6 text-[12px] leading-tight">
         <span style={{ opacity: 0.6 }}>{st > 0 ? "yours ran high" : st < 0 ? "yours ran low" : "difference"}</span>
         <br />
-        <span className="num">{describeInterval(st)}</span>
+        <span className="num" style={{ color: isHit(score) ? ANSWER_COLOR : mine }}>
+          {describeInterval(st)} · {describeHzGap(target.hz, pick.hz)}
+        </span>
       </p>
     </div>
   );
@@ -574,7 +584,7 @@ function WaveRow({
     <div className="relative">
       <div className="flex items-center justify-between px-6">
         <p className="text-[12px]">
-          <span style={{ opacity: 0.6 }}>{label}</span> <span className="num">{describeHz(hz)}</span>
+          <span style={{ color }}>{label}</span> <span className="num">{describeHz(hz)}</span>
         </p>
         <CircleButton size={40} tone="glass" label={`play ${label}`} onClick={onPlay}>
           <PlayGlyph />
@@ -638,14 +648,14 @@ function tileWave(hz: number): string {
   return `M${pts.join("L")}`;
 }
 
-function Tile({ target, pick }: TileProps<SoundTarget, SoundPick>) {
+function Tile({ target, pick, score }: TileProps<SoundTarget, SoundPick>) {
   return (
     <svg viewBox="0 0 56 56" className="block h-full w-full" style={{ background: "#000" }} aria-hidden>
-      <path d={tileWave(target.hz)} stroke={ACCENT} strokeWidth={1.8} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      <path d={tileWave(target.hz)} stroke={ANSWER_COLOR} strokeWidth={1.8} fill="none" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="3 2.4" />
       {pick ? (
         <path
           d={tileWave(pick.hz)}
-          stroke={INK}
+          stroke={yoursColor(score)}
           strokeOpacity={0.85}
           strokeWidth={1.4}
           fill="none"

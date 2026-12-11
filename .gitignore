@@ -10,3 +10,9 @@ next-env.d.ts
 # third-party research captures (screenshots, extracted bundles) stay local
 research/
 .playwright-mcp/
+# Android signing keys never go in the repo (CI gets them from secrets)
+*.jks
+*.keystore
+android/keystore.properties
+# local working files (signing keys, reports) never go in the repo
+claude-workspace/

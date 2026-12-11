@@ -11,6 +11,9 @@ import { flightUI } from "./flight/ui";
 import { dotsUI } from "./dots/ui";
 import { rodUI } from "./rod/ui";
 import { angleUI } from "./angle/ui";
+import { spotUI } from "./spot/ui";
+import { sizeUI } from "./size/ui";
+import { tempoUI } from "./tempo/ui";
 
 export const GAME_UI: Record<GameId, AnyGameUI> = {
   color: colorUI,
@@ -23,4 +26,7 @@ export const GAME_UI: Record<GameId, AnyGameUI> = {
   dots: dotsUI,
   rod: rodUI,
   angle: angleUI,
+  spot: spotUI,
+  size: sizeUI,
+  tempo: tempoUI,
 };

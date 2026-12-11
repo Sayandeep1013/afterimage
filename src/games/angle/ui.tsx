@@ -2,13 +2,14 @@
 
 import type { KeyboardEvent, PointerEvent } from "react";
 import { clamp } from "@/lib/rng";
-import { EstimateReveal, INK, Legend, LineSwatch } from "../estimation/ui";
+import { AnswerKey, EstimateReveal, INK } from "../estimation/ui";
+import { ANSWER_COLOR, GAP_COLOR, yoursColor } from "../marks";
 import type { GameUI, GhostProps, InputProps, RevealProps, StimulusProps, TileProps } from "../types";
 import { ANGLE_ACCENT, FULL_SWEEP, sweepAt, type AngleTarget } from "./logic";
 
 /**
- * Colours carry one meaning everywhere: the purple accent is the answer, white is yours.
- * During input only your ray is on screen, so it is white there too.
+ * While answering only your ray is on screen, in white. In the reveal the answer is a dashed
+ * green ray, yours is solid (green on a hit, red on a miss) and the wedge between them is red.
  */
 const YOURS = INK;
 const GHOST = "#C6FFA0";
@@ -23,11 +24,13 @@ function endpoint(degrees: number, radius: number): [number, number] {
   return [50 + Math.cos(radians) * radius, 50 - Math.sin(radians) * radius];
 }
 
-function Sweep({ base, degrees, color, dashed, label, labelAt = degrees }: {
+function Sweep({ base, degrees, color, dashed, filled = true, label, labelAt = degrees }: {
   base: number;
   degrees: number;
   color: string;
   dashed?: boolean;
+  /** shade the sweep from the fixed ray to this one */
+  filled?: boolean;
   /** a word written just past the ray's tip */
   label?: string;
   /** where the label sits, in degrees from the base (defaults to the ray itself) */
@@ -39,7 +42,7 @@ function Sweep({ base, degrees, color, dashed, label, labelAt = degrees }: {
   const [labelX, labelY] = endpoint(base + labelAt, 51);
   return (
     <>
-      {degrees === FULL_SWEEP ? (
+      {!filled ? null : degrees === FULL_SWEEP ? (
         <circle cx="50" cy="50" r="29" fill={color} fillOpacity="0.16" />
       ) : degrees > 0 ? (
         // sweep-flag 0: anticlockwise on screen
@@ -50,13 +53,14 @@ function Sweep({ base, degrees, color, dashed, label, labelAt = degrees }: {
       ) : null}
       <line
         x1="50" y1="50" x2={rayX} y2={rayY} stroke={color}
-        strokeWidth={dashed ? "1.8" : "2.2"} strokeLinecap="round"
-        strokeDasharray={dashed ? "2.4 2.6" : undefined}
+        strokeWidth={dashed ? "2" : "2.4"} strokeLinecap="round"
+        strokeDasharray={dashed ? "3 2.6" : undefined}
       />
       <circle cx={rayX} cy={rayY} r="2.4" fill={color} />
       {label ? (
         <text
           x={labelX} y={labelY} fill={color} fontSize="5.6" textAnchor="middle" dominantBaseline="middle"
+          stroke="black" strokeWidth="1.6" strokeOpacity="0.8" paintOrder="stroke"
           style={{ fontFamily: "inherit" }}
         >
           {label}
@@ -81,18 +85,35 @@ function TurnHint({ base }: { base: number }) {
   );
 }
 
-function Diagram({ base, pick, answer, showHint, labelled }: {
+/** The wedge between two sweeps: how far off you were. */
+function GapWedge({ base, from, to }: { base: number; from: number; to: number }) {
+  const lo = Math.min(from, to);
+  const hi = Math.max(from, to);
+  if (hi - lo < 1) return null;
+  const [sx, sy] = endpoint(base + lo, 36);
+  const [ex, ey] = endpoint(base + hi, 36);
+  return (
+    <path
+      d={`M50 50L${sx} ${sy}A36 36 0 ${hi - lo > 180 ? 1 : 0} 0 ${ex} ${ey}Z`}
+      fill={GAP_COLOR} fillOpacity="0.28"
+    />
+  );
+}
+
+function Diagram({ base, pick, answer, score = 0, showHint, labelled }: {
   base: number;
   pick?: number;
   answer?: number;
+  /** the round's score: colours your ray in the reveal */
+  score?: number;
   showHint?: boolean;
-  /** write "target" and "you" at the ray tips (the reveal; too small for a tile) */
+  /** write "answer" and "you" at the ray tips (the reveal; too small for a tile) */
   labelled?: boolean;
 }) {
   const [x, y] = endpoint(base, 44);
   const revealing = answer !== undefined;
   // Rays less than LABEL_GAP apart: fan the two words out sideways, the larger sweep's word
-  // further anticlockwise, so "target" and "you" never sit on top of each other.
+  // further anticlockwise, so "answer" and "you" never sit on top of each other.
   let answerLabel = answer;
   let pickLabel = pick;
   if (answer !== undefined && pick !== undefined && Math.abs(answer - pick) < LABEL_GAP) {
@@ -106,15 +127,16 @@ function Diagram({ base, pick, answer, showHint, labelled }: {
       <circle cx="50" cy="50" r="44" fill="none" stroke={INK} strokeOpacity="0.15" strokeWidth="0.65" />
       <line x1="50" y1="50" x2={x} y2={y} stroke={INK} strokeOpacity="0.55" strokeWidth="1.5" strokeLinecap="round" />
       {showHint ? <TurnHint base={base} /> : null}
+      {answer !== undefined && pick !== undefined ? <GapWedge base={base} from={answer} to={pick} /> : null}
       {answer !== undefined ? (
         <Sweep
-          base={base} degrees={answer} color={ANGLE_ACCENT}
-          label={labelled ? "target" : undefined} labelAt={answerLabel}
+          base={base} degrees={answer} color={ANSWER_COLOR} dashed
+          label={labelled ? "answer" : undefined} labelAt={answerLabel}
         />
       ) : null}
       {pick !== undefined ? (
         <Sweep
-          base={base} degrees={pick} color={YOURS} dashed={revealing}
+          base={base} degrees={pick} color={revealing ? yoursColor(score) : YOURS} filled={!revealing}
           label={labelled ? "you" : undefined} labelAt={pickLabel}
         />
       ) : null}
@@ -211,26 +233,25 @@ function Input({ target, pick, setPick, disabled }: InputProps<AngleTarget, numb
   );
 }
 
-function Reveal({ target, pick, scoreSlot }: RevealProps<AngleTarget, number>) {
+function Reveal({ target, pick, score, scoreSlot }: RevealProps<AngleTarget, number>) {
   const gap = Math.abs(target.degrees - pick);
   return (
     <EstimateReveal scoreSlot={scoreSlot}>
       <div className="mx-auto aspect-square max-w-[min(225px,34dvh)]">
-        <Diagram base={target.base} pick={pick} answer={target.degrees} labelled />
+        <Diagram base={target.base} pick={pick} answer={target.degrees} score={score} labelled />
       </div>
-      <Legend
-        items={[
-          { swatch: <LineSwatch color={ANGLE_ACCENT} />, label: "target", value: `${target.degrees}°` },
-          { swatch: <LineSwatch color={YOURS} dashed />, label: "yours", value: `${pick}°` },
-        ]}
+      <AnswerKey
+        score={score}
+        answer={`${target.degrees}°`}
+        yours={`${pick}°`}
         note={gap === 0 ? "exact angle" : `${gap}° off`}
       />
     </EstimateReveal>
   );
 }
 
-function Tile({ target, pick }: TileProps<AngleTarget, number>) {
-  return <Diagram base={target.base} pick={pick} answer={target.degrees} />;
+function Tile({ target, pick, score }: TileProps<AngleTarget, number>) {
+  return <Diagram base={target.base} pick={pick} answer={target.degrees} score={score} />;
 }
 
 function Glyph({ size = 24 }: { size?: number }) {

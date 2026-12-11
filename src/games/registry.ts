@@ -11,6 +11,9 @@ import { flightLogic } from "./flight/logic";
 import { dotsLogic } from "./dots/logic";
 import { rodLogic } from "./rod/logic";
 import { angleLogic } from "./angle/logic";
+import { spotLogic } from "./spot/logic";
+import { sizeLogic } from "./size/logic";
+import { tempoLogic } from "./tempo/logic";
 
 export const GAME_LOGIC: Record<GameId, AnyGameLogic> = {
   color: colorLogic,
@@ -23,6 +26,9 @@ export const GAME_LOGIC: Record<GameId, AnyGameLogic> = {
   dots: dotsLogic,
   rod: rodLogic,
   angle: angleLogic,
+  spot: spotLogic,
+  size: sizeLogic,
+  tempo: tempoLogic,
 };
 
 /** Display order on the home page. */

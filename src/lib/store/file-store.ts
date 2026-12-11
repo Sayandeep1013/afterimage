@@ -13,6 +13,7 @@ import {
   DuplicateError,
   type Board,
   type ChallengeRecord,
+  type DailyRunSummary,
   type GameSummary,
   type LeaderboardQuery,
   type NewChallenge,
@@ -265,6 +266,15 @@ export class FileStore implements Store {
     const mine = d.runs.filter((r) => r.device_id === deviceId).reverse();
     mine.sort((a, b) => b.created_at.localeCompare(a.created_at));
     return mine.slice(0, Math.max(0, Math.floor(limit))).map(clone);
+  }
+
+  async dailyRuns(deviceId: string, limit: number): Promise<DailyRunSummary[]> {
+    const d = await this.load();
+    return d.runs
+      .filter((r) => r.device_id === deviceId && r.kind === "daily" && r.daily_date)
+      .sort((a, b) => b.daily_date!.localeCompare(a.daily_date!) || b.created_at.localeCompare(a.created_at))
+      .slice(0, Math.max(0, Math.floor(limit)))
+      .map((r) => ({ game: r.game, date: r.daily_date!, total: r.total, roundScores: [...r.round_scores] }));
   }
 
   async gameSummaries(deviceId: string, recentPerGame: number): Promise<GameSummary[]> {
