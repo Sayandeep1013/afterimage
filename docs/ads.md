@@ -72,8 +72,8 @@ press "again" to see the mock ad break. `/?consent` opens the mock consent messa
      hide themselves (`data-ad-status="unfilled"`); nothing is earned.
 2. **H5 Games Ads.** The ad breaks only serve once Google enables H5 Games Ads (the Ad
    Placement API) for the account. It needs an approved AdSense account first, then an
-   application at `https://adsense.google.com/start/h5-beta/` (signed in as the agency account). Until then `adBreak` shows
-   nothing and the game carries on after at most 2.5 s.
+   application at `https://adsense.google.com/start/h5-beta/`, signed in as the agency
+   account. Until then `adBreak` shows nothing and the game carries on after at most 2.5 s.
 3. **Consent messages** (done 2026-12-11). AdSense → Privacy & messaging: "Afterimage –
    European regulations" (Consent, Do not consent and Manage options buttons; 198 common ad
    partners) and "Afterimage – US states" (opt-out link), both published for nofilterr.in with
@@ -100,14 +100,20 @@ press "again" to see the mock ad break. `/?consent` opens the mock consent messa
    `NEXT_PUBLIC_ADS_TEST=1` marks requests as test traffic for a preview deploy; never set it in
    production.
 
-### Still for the account owner
+### Still to do
 
-- **US tax info** (Payments → Payments info → Manage settings → United States tax info):
-  fill in the W-8BEN as an Indian individual. Without it Google withholds up to 24% of any
-  earnings from US viewers.
-- **Payment method**: add the bank account once AdSense asks (earnings near the US$100
-  threshold). Identity verification also only opens at its threshold.
-- **Phone number** in the same settings page (optional, used for account recovery and payment
-  issues).
+**After Google approves the site** (we do these; watch AdSense → Sites for "Ready"):
+- Apply for H5 Games Ads (step 2).
+- Open one results screen on production and check the slots fill instead of hiding.
+- AdSense → Reports: earnings show up about a day after they happen.
+
+**Only the account owner (Subham), on his Google payments profile:**
+- **US tax info (W-8BEN).** AdSense uses the same payments profile (ID 4995-9084-6426) as his
+  Google Play developer account, so the US tax info is shared: one W-8BEN covers both, and it
+  is already on his list for Play. On the treaty step the AdSense line should read
+  *Article 7, business profits, 0%*. Without the form, Google withholds up to 24% of earnings
+  from US viewers.
+- **Payout bank** once AdSense asks (earnings near the US$100 threshold), and the **identity
+  check** if AdSense asks for one at its threshold.
 
 Don't click your own ads, and don't ask anyone to: AdSense closes accounts for it.
