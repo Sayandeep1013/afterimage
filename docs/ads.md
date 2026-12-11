@@ -57,10 +57,19 @@ press "again" to see the mock ad break. `/?consent` opens the mock consent messa
 
 ## Going live
 
-1. **AdSense account.** Sign up at adsense.google.com with the site
-   `afterimage.nofilterr.in`. Google asks you to put its code on the site to verify it: deploy
-   with `NEXT_PUBLIC_ADS=live` and `NEXT_PUBLIC_ADSENSE_CLIENT=ca-pub-…` (no slot ids yet is
-   fine; only the tag loads). `/ads.txt` is then served automatically.
+1. **AdSense account** (done 2026-12-11). The account is nofilterr.agency@gmail.com, publisher
+   `pub-9215848662981918`, first created through AdMob, with AdSense for websites added on top.
+   AdSense only takes top-level domains, so the site is registered as **`nofilterr.in`**;
+   approval covers its subdomains, including `afterimage.nofilterr.in`.
+   - Ownership is verified with `https://nofilterr.in/ads.txt`, which lives in the studio
+     site's repo (`Sayandeep1013/N0-filtr`, `public/ads.txt`). That file shows no ads.
+     **nofilterr.in itself never shows ads**: only pages that load the AdSense tag can, and
+     only this app loads it.
+   - This app's own `/ads.txt` (served when `NEXT_PUBLIC_ADS=live`) repeats the same line for
+     the subdomain.
+   - Deploy with `NEXT_PUBLIC_ADS=live` and
+     `NEXT_PUBLIC_ADSENSE_CLIENT=ca-pub-9215848662981918` once the site is approved (no slot
+     ids yet is fine; only the tag loads).
 2. **H5 Games Ads.** In AdSense, apply for H5 Games Ads (the ad breaks) for the same site.
    Until it's approved, `adBreak` simply shows nothing and the game carries on.
 3. **Consent message.** AdSense → Privacy & messaging: create the European regulations
