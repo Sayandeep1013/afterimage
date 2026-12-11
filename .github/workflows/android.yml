@@ -4,8 +4,9 @@ name: Android
 # so no Java or Android SDK is needed locally. See docs/android.md.
 #
 # - every push / PR that touches the app: a debug APK (installable for testing)
-# - manual run or a tag like v1.2.0: also a signed release AAB for Google Play
-#   (needs the ANDROID_* secrets; without them the release bundle is built unsigned)
+# - manual run or a tag like v1.2.0: also a signed release APK and AAB (AAB for Google Play)
+#   (needs the ANDROID_* secrets; without them the release builds are unsigned)
+# - a tag also publishes a GitHub release with the APK and AAB attached
 
 on:
   push:
@@ -31,6 +32,9 @@ on:
         description: "versionName shown in Play (e.g. 1.0.0)"
         required: false
         default: ""
+
+permissions:
+  contents: write
 
 concurrency:
   group: android-${{ github.ref }}
@@ -87,21 +91,45 @@ jobs:
             echo "::warning::ANDROID_KEYSTORE_BASE64 is not set: the release bundle will be unsigned."
           fi
 
-      - name: Release AAB
+      - name: Release APK and AAB
         if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
         working-directory: android
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: ./gradlew --no-daemon bundleRelease
+        run: ./gradlew --no-daemon assembleRelease bundleRelease
+
+      - name: Name the release files
+        if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
+        run: |
+          mkdir -p dist
+          v="$ANDROID_VERSION_NAME"
+          if [ -n "$ANDROID_KEYSTORE_FILE" ]; then
+            cp android/app/build/outputs/apk/release/app-release.apk "dist/afterimage-$v.apk"
+          else
+            # an unsigned release APK can't be installed: ship the debug build instead
+            cp android/app/build/outputs/apk/debug/app-debug.apk "dist/afterimage-$v-debug.apk"
+          fi
+          cp android/app/build/outputs/bundle/release/app-release.aab "dist/afterimage-$v.aab"
+          ls -l dist
 
       - uses: actions/upload-artifact@v4
         if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
         with:
-          name: afterimage-release-aab
-          path: android/app/build/outputs/bundle/release/*.aab
+          name: afterimage-release
+          path: dist/*
           if-no-files-found: error
+
+      - name: GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --title "afterimage $GITHUB_REF_NAME" \
+            --notes "Android build $ANDROID_VERSION_NAME (versionCode $ANDROID_VERSION_CODE). Install the .apk on a phone (allow installs from this source); upload the .aab to Google Play." \
+            || gh release upload "$GITHUB_REF_NAME" dist/* --clobber
 
       - name: Remove signing key
         if: always()

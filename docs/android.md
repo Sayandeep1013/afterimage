@@ -26,8 +26,9 @@ Nothing here needs Java or the Android SDK on your machine.
 - **Every push or PR that touches the app** builds a debug APK. Download it from the
   workflow run's *Artifacts* (`afterimage-debug-apk`) and install it on a phone to test.
 - **A manual run** (Actions → Android → *Run workflow*, optionally with a version name) or
-  **a tag** such as `v1.0.0` also builds the release bundle `afterimage-release-aab`, signed
-  if the secrets below are set.
+  **a tag** such as `v1.0.0` also builds a signed release APK and AAB (if the secrets below
+  are set). A tag publishes them as a GitHub release: the `.apk` installs on a phone, the
+  `.aab` goes to Google Play.
 
 `versionCode` is the workflow's run number, so it grows with every build, as Play requires.
 
